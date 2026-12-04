@@ -13,6 +13,7 @@ use WPStaging\Framework\Utils\Urls;
 use WPStaging\Framework\Utils\Sanitize;
 use WPStaging\Framework\Traits\ValueGetterTrait;
 use WPStaging\Pro\Multisite\Service\SubsiteUrlMapping;
+use WPStaging\Pro\WPStagingPro;
 use WPStaging\Staging\Dto\StagingSiteDto;
 use WPStaging\Staging\FolderOwnership;
 use WPStaging\Staging\PrefixOwnership;
@@ -216,9 +217,11 @@ class Updating extends Job
 
         if (defined('WPSTGPRO_VERSION') && $this->mainJob !== Job::RESET) {
             $this->options->isEmailsAllowed         = isset($_POST['isEmailsAllowed']) && $this->sanitize->sanitizeBool($_POST['isEmailsAllowed']);
-            $this->options->isWooSchedulerEnabled   = isset($_POST['isWooSchedulerEnabled']) && $this->sanitize->sanitizeBool($_POST['isWooSchedulerEnabled']);
             $this->options->isEmailsReminderEnabled = isset($_POST['isEmailsReminderEnabled']) && $this->sanitize->sanitizeBool($_POST['isEmailsReminderEnabled']);
             $this->options->isAutoUpdatePlugins     = isset($_POST['isAutoUpdatePlugins']) && $this->sanitize->sanitizeBool($_POST['isAutoUpdatePlugins']);
+            if (WPStagingPro::isValidLicense()) {
+                $this->options->isWooSchedulerEnabled = !WPStagingPro::licenseAllowsTurningOffWooScheduler() || (isset($_POST['isWooSchedulerEnabled']) && $this->sanitize->sanitizeBool($_POST['isWooSchedulerEnabled']));
+            }
         }
 
         $this->options->cloneDir       = $this->options->existingClones[$this->options->clone]['path'];

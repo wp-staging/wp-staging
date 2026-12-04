@@ -79,7 +79,7 @@ class RenameDatabaseTask extends RestoreTask
         }
 
         if ($this->stepsDto->getCurrent() === 2) {
-            $this->postDatabaseRenameActions();
+            $this->postDatabaseRenameActionsKeepingJobRecord();
             return $this->generateResponse(true);
         }
 

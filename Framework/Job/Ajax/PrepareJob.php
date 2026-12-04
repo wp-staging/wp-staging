@@ -7,6 +7,7 @@ use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Filesystem\DirectoryListing;
 use WPStaging\Framework\Filesystem\Filesystem;
 use WPStaging\Framework\Job\Exception\ProcessLockedException;
+use WPStaging\Framework\Job\JobTransientCache;
 use WPStaging\Framework\Job\ProcessLock;
 use WPStaging\Framework\Logger\SseEventCache;
 use WPStaging\Framework\Security\Auth;
@@ -51,6 +52,8 @@ abstract class PrepareJob
         if (!$isAuthenticated) {
             wp_send_json_error(null, 401);
         }
+
+        WPStaging::make(JobTransientCache::class)->refuseRequestUnlessOwner(423);
 
         $unavailableError = $this->getJobUnavailableError();
         if ($unavailableError instanceof \WP_Error) {

@@ -42,9 +42,12 @@ trait SerializeTrait
 
 
 
-    private function unserializeQuietly(string $data, array $allowedClasses, &$failed = false)
+    protected function unserializeQuietly(string $data, array $allowedClasses, &$failed = false)
     {
-        $failed = false;
+        $failed = $this->serializedDataHoldsEscapedString($data);
+        if ($failed) {
+            return false;
+        }
 
         set_error_handler(function () use (&$failed) {
             $failed = true;
@@ -53,9 +56,18 @@ trait SerializeTrait
 
         try {
             return unserialize($data, ['allowed_classes' => $allowedClasses]);
+        } catch (\Throwable $e) {
+            $failed = true;
+            return false;
         } finally {
             restore_error_handler();
         }
+    }
+
+ 
+    private function serializedDataHoldsEscapedString(string $data): bool
+    {
+        return preg_match('/(?:^|[;{}])S:\+?[0-9]+:"/', $data) === 1;
     }
 
 

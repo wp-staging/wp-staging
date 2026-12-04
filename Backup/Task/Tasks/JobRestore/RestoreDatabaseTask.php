@@ -282,11 +282,33 @@ class RestoreDatabaseTask extends RestoreTask
                 }
             }
         } catch (Exception $e) {
+            $this->stopWhenDatabaseFileEndsEarly($e);
             $this->handleDatabaseImporterStop($e);
             return;
         }
 
         $this->databaseImporter->updateIndex();
+    }
+
+
+
+
+
+
+    protected function stopWhenDatabaseFileEndsEarly(Exception $exception)
+    {
+        if ($exception->getCode() !== DatabaseImporter::FINISHED_QUEUE_EXCEPTION_CODE || $this->jobDataDto->getBackupMetadata()->getIsMultipartBackup()) {
+            return;
+        }
+
+        $bytesRead     = $this->databaseImporter->getCurrentOffset();
+        $bytesRecorded = (int)$this->jobDataDto->getBackupMetadata()->getDatabaseFileSize();
+        if ($bytesRead >= $bytesRecorded) {
+            return;
+        }
+
+        $this->logger->critical(sprintf('The database file ended after %d of the %d bytes the backup recorded.', $bytesRead, $bytesRecorded));
+        throw new RuntimeException('The restore stopped because the database file is incomplete, please start it again.');
     }
 
 

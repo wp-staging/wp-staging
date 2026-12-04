@@ -9,11 +9,10 @@ use WPStaging\Core\WPStaging;
 use WPStaging\Framework\BackgroundProcessing\Queue;
 use WPStaging\Notifications\Notifications;
 use WPStaging\Staging\Sites;
-use WPStaging\Staging\Service\StagingEngine;
 use WPStaging\Backup\BackupScheduler;
 use WPStaging\Backup\Storage\Providers;
-use WPStaging\Framework\Notices\NextGenEngineNotice;
 use WPStaging\Framework\Upgrade\UpgradeFlags;
+use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Backup\Service\UpdateProtectionSettings;
 
  
@@ -97,10 +96,14 @@ class Upgrade
         $this->migrateRemoteStorageOptionNames();
         $this->deleteMigratedLegacyStorageOptions();
         $this->adoptLegacyUpdateProtectionMode();
-        $this->maybeWarnAboutAffectedNextGenStagingSites();
         $this->normalizeSettingsShape();
         if (!$this->upgradeFlags->has('corrupted_staging_report_removed')) {
             WPStaging::make(\WPStaging\Staging\Ajax\Repair::class)->deleteLegacyReport();
+        }
+
+        if (!$this->upgradeFlags->has('shared_validation_directory_deleted')) {
+            WPStaging::make(Directory::class)->deleteSharedValidationDirectory();
+            $this->upgradeFlags->mark('shared_validation_directory_deleted');
         }
 
         $this->adoptTheRunsOfTheStoredBackupPlans();
@@ -158,38 +161,6 @@ class Upgrade
 
         WPStaging::make(UpdateProtectionSettings::class)->adoptLegacyMode();
         $this->upgradeFlags->mark('update_protection_mode_adopted');
-    }
-
-
-
-
-
-
-
-
-
-
-
-    private function maybeWarnAboutAffectedNextGenStagingSites()
-    {
-        if ($this->upgradeFlags->has('next_gen_engine_disabled')) {
-            return;
-        }
-
-        $stagingEngine = WPStaging::make(StagingEngine::class);
-        if ($stagingEngine->getStoredEngine() === StagingEngine::ENGINE_NEXT_GEN) {
-            if (!$stagingEngine->isNextGenEnabled()) {
-                $stagingEngine->saveEngine(StagingEngine::ENGINE_LEGACY);
-            }
-
-            $hasStagingSites = !empty(get_option(Sites::STAGING_SITES_OPTION, []))
-                || !empty(get_option(Sites::OLD_STAGING_SITES_OPTION, []));
-            if ($hasStagingSites) {
-                WPStaging::make(NextGenEngineNotice::class)->enable();
-            }
-        }
-
-        $this->upgradeFlags->mark('next_gen_engine_disabled');
     }
 
 

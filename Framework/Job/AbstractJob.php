@@ -603,6 +603,8 @@ abstract class AbstractJob implements ShutdownableInterface
             $this->keepJobIdFileNamesForJobPersistedWithoutPrivateFileId($data);
         }
 
+        $this->addEncryptionKeysToKeyRing();
+
  
         WPStaging::getInstance()->getContainer()->singleton(JobDataDto::class, $this->jobDataDto);
 
@@ -724,6 +726,14 @@ abstract class AbstractJob implements ShutdownableInterface
         if (file_exists($this->memoryExhaustErrorTmpFile)) {
             unlink($this->memoryExhaustErrorTmpFile);
         }
+    }
+
+
+
+
+
+    protected function addEncryptionKeysToKeyRing()
+    {
     }
 
     protected function cleanup()

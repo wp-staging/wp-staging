@@ -203,21 +203,7 @@ class Notices
         $this->noticeSettingsAreCorrupted();
         $this->noticeStagingUploadsFolderIsSymlinked();
         $this->noticeTableTmpPrefixConflictNotice();
-        $this->noticeNextGenEngineStagingSites();
         $this->showAnalyticsModal();
-    }
-
-
-
-
-
-
-
-    private function noticeNextGenEngineStagingSites()
-    {
-        if (self::SHOW_ALL_NOTICES || WPStaging::make(NextGenEngineNotice::class)->isEnabled()) {
-            require $this->viewsNoticesPath . "next-gen-engine-notice.php";
-        }
     }
 
 

@@ -24,6 +24,9 @@ class DirectoryListing
     const FILTER_DIRECTORY_LISTING_INTERVAL_CHECK = 'wpstg.directory_listing.interval_check';
 
  
+    const PROTECTION_FILES = ['index.php', 'index.html', '.htaccess', 'web.config'];
+
+ 
     private $directory;
 
  
@@ -87,7 +90,7 @@ class DirectoryListing
             $it = new \RecursiveDirectoryIterator($this->directory->getPluginUploadsDirectory());
             $it = new \RecursiveIteratorIterator($it);
 
-            $dirsToProtect = [$this->directory->getExtractDirectory()];
+            $dirsToProtect = [$this->directory->getExtractDirectory(), $this->directory->getTmpDirectoryWithoutCreatingIt()];
 
  
             foreach ($it as $item) {

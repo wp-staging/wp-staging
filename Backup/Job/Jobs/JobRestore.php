@@ -6,6 +6,7 @@ use RuntimeException;
 use WPStaging\Backup\Dto\Job\JobRestoreDataDto;
 use WPStaging\Backup\Entity\BackupMetadata;
 use WPStaging\Backup\Service\Encryption\BackupEncryptionService;
+use WPStaging\Backup\Service\Encryption\BackupKeyRing;
 use WPStaging\Backup\Task\Tasks\JobRestore\StartRestoreTask;
 use WPStaging\Backup\Task\Tasks\JobRestore\CleanExistingMediaTask;
 use WPStaging\Backup\Task\Tasks\JobRestore\ExtractFilesTask;
@@ -201,6 +202,14 @@ class JobRestore extends AbstractJob
         $this->jobDataDto->setBackupMetadata($this->backupMetadata);
         $this->jobDataDto->setTmpDirectory($this->getJobTmpDirectory());
         $this->jobDataDto->determineIsSameSiteRestore();
+    }
+
+
+
+
+    protected function addEncryptionKeysToKeyRing()
+    {
+        WPStaging::make(BackupKeyRing::class)->addKeys((string)base64_decode($this->jobDataDto->getDecryptionKey(), true), (string)base64_decode($this->jobDataDto->getHmacKey(), true));
     }
 
 

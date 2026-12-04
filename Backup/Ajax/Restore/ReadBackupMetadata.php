@@ -4,6 +4,8 @@ namespace WPStaging\Backup\Ajax\Restore;
 
 use WPStaging\Backup\Entity\BackupMetadata;
 use WPStaging\Backup\Service\BackupsFinder;
+use WPStaging\Backup\Service\Encryption\BackupKeyRing;
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Facades\Sanitize;
 use WPStaging\Framework\Security\Auth;
 
@@ -37,7 +39,8 @@ class ReadBackupMetadata
     {
         if (empty($data) && array_key_exists('wpstg', $_POST)) {
             $data = Sanitize::sanitizeArray($_POST['wpstg'], [
-                'file' => 'path',
+                'file'               => 'path',
+                'encryptionPassword' => 'password',
             ]);
         }
 
@@ -66,6 +69,9 @@ class ReadBackupMetadata
             }
 
             $metadata = (new BackupMetadata())->hydrateByFilePath($matchingBackup->getPathname());
+            if ($metadata->isLocked() && WPStaging::make(BackupKeyRing::class)->unlock($metadata, (string)($data['encryptionPassword'] ?? ''))) {
+                $metadata = (new BackupMetadata())->hydrateByFilePath($matchingBackup->getPathname());
+            }
 
             return json_encode($metadata);
         } catch (\Exception $e) {

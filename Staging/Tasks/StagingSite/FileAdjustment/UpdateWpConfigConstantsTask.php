@@ -5,6 +5,7 @@ namespace WPStaging\Staging\Tasks\StagingSite\FileAdjustment;
 use RuntimeException;
 use wpdb;
 use WPStaging\Framework\Adapter\Directory;
+use WPStaging\Framework\Adapter\WpAdapter;
 use WPStaging\Framework\Filesystem\Filesystem;
 use WPStaging\Framework\Queue\SeekableQueueInterface;
 use WPStaging\Framework\Job\Dto\TaskResponseDto;
@@ -49,6 +50,7 @@ class UpdateWpConfigConstantsTask extends FileAdjustmentTask
 
 
 
+    protected $wpAdapter;
 
 
 
@@ -57,11 +59,17 @@ class UpdateWpConfigConstantsTask extends FileAdjustmentTask
 
 
 
-    public function __construct(LoggerInterface $logger, Cache $cache, StepsDto $stepsDto, SeekableQueueInterface $taskQueue, Urls $urls, Filesystem $filesystem, Directory $directory, SiteInfo $siteInfo, Jetpack $jetpack)
+
+
+
+
+
+    public function __construct(LoggerInterface $logger, Cache $cache, StepsDto $stepsDto, SeekableQueueInterface $taskQueue, Urls $urls, Filesystem $filesystem, Directory $directory, SiteInfo $siteInfo, Jetpack $jetpack, WpAdapter $wpAdapter)
     {
         parent::__construct($logger, $cache, $stepsDto, $taskQueue, $urls, $filesystem, $siteInfo);
         $this->directory = $directory;
         $this->jetpack   = $jetpack;
+        $this->wpAdapter = $wpAdapter;
         $this->absPath   = rtrim($directory->getAbsPath(), '/');
     }
 
@@ -145,6 +153,10 @@ class UpdateWpConfigConstantsTask extends FileAdjustmentTask
         $replaceOrAdd['WP_DEBUG_DISPLAY'] = 'false';
         if ($this->jetpack->isJetpackActive()) {
             $replaceOrAdd[Jetpack::STAGING_MODE_CONST] = 'true';
+        }
+
+        if ($this->wpAdapter->isPluginActive('w3-total-cache/w3-total-cache.php')) {
+            $replaceOrAdd['W3TC_INSTANCE_ID'] = crc32($this->jobDataDto->getStagingSiteUrl());
         }
 
         $delete = [];

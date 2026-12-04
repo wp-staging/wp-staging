@@ -5,7 +5,9 @@ namespace WPStaging\Framework\Job\Traits;
 use Exception;
 use OutOfBoundsException;
 use RuntimeException;
+use WPStaging\Core\WPStaging;
 use WPStaging\Backup\Service\Database\DatabaseImporter;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 
 
 
@@ -35,6 +37,7 @@ trait DatabaseImportTaskTrait
 
     protected function requireNonEmptyDatabaseFile($databaseFile)
     {
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($databaseFile);
         $fileSize = filesize($databaseFile);
 
         if ($fileSize === false || $fileSize === 0) {

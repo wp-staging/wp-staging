@@ -19,6 +19,7 @@ use WPStaging\Framework\SiteInfo;
 use WPStaging\Framework\Traits\RestoresPreservedOptionsTrait;
 use WPStaging\Framework\Traits\SerializeTrait;
 use WPStaging\Framework\Utils\Cache\Cache;
+use WPStaging\Staging\CloneOptions;
 use WPStaging\Staging\Sites;
 use WPStaging\Vendor\Psr\Log\LoggerInterface;
 
@@ -32,10 +33,10 @@ trait DatabaseTablesRenameTaskTrait
     use SerializeTrait;
 
  
-    private $tableService;
+    protected $tableService;
 
  
-    private $tablesRenamer;
+    protected $tablesRenamer;
 
  
     private $tableViewsRenamer;
@@ -122,6 +123,11 @@ trait DatabaseTablesRenameTaskTrait
             AnalyticsConsent::OPTION_NAME_ANALYTICS_REMIND_ME,
         ], $allOptions);
 
+        $cloneSettings = get_option(CloneOptions::WPSTG_CLONE_SETTINGS_KEY);
+        if ($cloneSettings !== false && $this->siteInfo->isStagingSite()) {
+            $this->keepOption(CloneOptions::WPSTG_CLONE_SETTINGS_KEY, maybe_serialize($cloneSettings), $allOptions);
+        }
+
         $this->optionsToKeep = Hooks::callInternalHook(static::HOOK_KEEP_OPTIONS, [$this->optionsToKeep], $this->optionsToKeep);
 
         $this->keepAnalyticsEvents();
@@ -158,6 +164,16 @@ trait DatabaseTablesRenameTaskTrait
     {
         if (!$this->siteInfo->isStagingSite()) {
             $this->optionsToRemove[] = 'wpstg_is_staging_site';
+        }
+    }
+
+ 
+    protected function postDatabaseRenameActionsKeepingJobRecord()
+    {
+        $jobRecord = wp_using_ext_object_cache() ? get_transient(JobTransientCache::TRANSIENT_CURRENT_JOB) : false;
+        $this->postDatabaseRenameActions();
+        if ($jobRecord !== false) {
+            set_transient(JobTransientCache::TRANSIENT_CURRENT_JOB, $jobRecord, JobTransientCache::JOB_TRANSIENT_EXPIRY);
         }
     }
 

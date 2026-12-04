@@ -6,6 +6,7 @@ use Exception;
 use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Filesystem\FileObject;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Utils\Sanitize;
 
 
@@ -57,6 +58,11 @@ class RemoteDownloader
 
 
     const ERROR_TOO_MANY_REDIRECTS = 'too_many_redirects';
+
+
+
+
+    const ERROR_CERTIFICATE_UNVERIFIED = 'certificate_unverified';
 
 
 
@@ -457,6 +463,7 @@ class RemoteDownloader
 
         try {
             if (empty($this->fileHandle)) {
+                WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($this->getUploadPath());
                 $this->fileHandle = fopen($this->getUploadPath(), FileObject::MODE_APPEND_AND_READ);
             }
 
@@ -847,6 +854,10 @@ class RemoteDownloader
             $response = $this->ssrfProtection->runRequestWithPinnedIp($url, function () use ($url, $args) {
                 return wp_remote_request($url, $args);
             });
+
+            if ($this->isSslVerificationEnforced && is_wp_error($response) && stripos($response->get_error_message(), 'certificate') !== false) {
+                $this->errorCode = self::ERROR_CERTIFICATE_UNVERIFIED;
+            }
 
             $location = $this->getRedirectLocation($response);
             if ($location === '') {

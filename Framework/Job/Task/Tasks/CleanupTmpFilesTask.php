@@ -66,16 +66,11 @@ class CleanupTmpFilesTask extends AbstractTask
 
     public function execute(): TaskResponseDto
     {
-        $tmpRestoreDir = $this->directory->getTmpDirectory();
+        $tmpRestoreDir = $this->directory->getTmpDirectoryWithoutCreatingIt();
 
         $tmpRestoreDir = untrailingslashit($tmpRestoreDir);
 
         $relativePathForLogging = str_replace($this->filesystem->normalizePath(ABSPATH, true), '', $this->filesystem->normalizePath($tmpRestoreDir, true));
-
- 
-        if (!file_exists($tmpRestoreDir)) {
-            return $this->generateResponse();
-        }
 
         try {
             $deleted = $this->filesystem
@@ -83,7 +78,7 @@ class CleanupTmpFilesTask extends AbstractTask
                 ->setShouldStop(function () {
                     return $this->isThreshold();
                 })
-                ->delete($tmpRestoreDir);
+                ->deleteProtectionFilesLast($tmpRestoreDir);
         } catch (Throwable $e) {
             $this->logger->warning(sprintf(
                 '%s: Could not cleanup path "%s". May be a permission issue?',

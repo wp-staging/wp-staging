@@ -201,7 +201,16 @@ class ValidateBackupTask extends BackupTask implements ExtractorTaskInterface
     {
         $this->currentBackupFile = $this->jobDataDto->getBackupFilePath();
         $this->stepsDto->setTotal($this->jobDataDto->getTotalFiles());
-        $this->backupExtractor->setup($this->currentTaskDto->toExtractorDto(), $this->currentBackupFile, '');
+        $this->setupExtractorForCurrentBackupFile();
+    }
+
+
+
+
+
+    protected function setupExtractorForCurrentBackupFile()
+    {
+        $this->backupExtractor->setup($this->currentTaskDto->toExtractorDto(), $this->currentBackupFile, $this->directory->getTmpDirectory() . $this->jobDataDto->getPrivateFileId());
     }
 
 

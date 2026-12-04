@@ -3,16 +3,17 @@
 namespace WPStaging\Backup\Ajax;
 
 use Exception;
+use WPStaging\Core\WPStaging;
 use WPStaging\Backup\BackupRepairer;
 use WPStaging\Backup\Entity\BackupMetadata;
 use WPStaging\Backup\Service\BackupsFinder;
 use WPStaging\Backup\Task\Tasks\JobRestore\RestoreRequirementsCheckTask;
 use WPStaging\Backup\WithBackupIdentifier;
-use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Component\AbstractTemplateComponent;
 use WPStaging\Framework\Job\Exception\DiskNotWritableException;
 use WPStaging\Framework\Filesystem\DiskWriteCheck;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Security\Otp\Otp;
 use WPStaging\Framework\Security\Otp\OtpDisabledException;
 use WPStaging\Framework\Security\Otp\OtpException;
@@ -185,6 +186,7 @@ class Upload extends AbstractTemplateComponent
         update_option('wpstg.backups.doing_upload', true);
 
         try {
+            WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($fullPath);
             $result = file_put_contents($fullPath, file_get_contents($file['tmp_name']), FILE_APPEND);
 
             if (!$result) {
@@ -273,6 +275,9 @@ class Upload extends AbstractTemplateComponent
         clearstatcache();
         $backupMetadata = new BackupMetadata();
         $metadata       = $backupMetadata->hydrateByFilePath($fullPath);
+        if ($metadata->isLocked()) {
+            return;
+        }
 
         $isCreatedOnPro = $metadata->getCreatedOnPro();
         $version        = $metadata->getWpstgVersion();

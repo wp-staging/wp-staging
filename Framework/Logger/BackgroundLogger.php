@@ -114,6 +114,7 @@ class BackgroundLogger
 
         wp_send_json([
             'status'   => $status,
+            'title'    => $status === JobTransientCache::STATUS_CANCELLED && !empty($job['title']) ? esc_html(wp_specialchars_decode((string)$job['title'], ENT_QUOTES)) : '',
             'message'  => $this->getOutcomeMessage($status, $job),
             'severity' => isset($job['severity']) ? (string)$job['severity'] : '',
         ]);
@@ -145,6 +146,10 @@ class BackgroundLogger
     {
         if ($status === JobTransientCache::STATUS_SUCCESS) {
             return esc_html__('Job completed successfully', 'wp-staging');
+        }
+
+        if ($status === JobTransientCache::STATUS_CANCELLED) {
+            return !empty($job['message']) ? esc_html((string)$job['message']) : '';
         }
 
         if ($status !== JobTransientCache::STATUS_FAILED) {
@@ -337,6 +342,9 @@ class BackgroundLogger
                 'title'      => esc_html__('Processing...', 'wp-staging'),
             ]));
             $data['title'] = $jobData['title'];
+            if (!empty($jobData['message'])) {
+                $data['message'] = esc_html((string)$jobData['message']);
+            }
         } elseif ($status === JobTransientCache::STATUS_FAILED) {
             $data['message'] = !empty($jobData['message']) ? esc_html((string) $jobData['message']) : esc_html__('Job failed', 'wp-staging');
  

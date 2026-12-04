@@ -5,6 +5,7 @@ namespace WPStaging\Staging\Tasks;
 use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Exceptions\WPStagingException;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\OPcache;
 use WPStaging\Framework\Queue\SeekableQueueInterface;
 use WPStaging\Framework\Job\Dto\StepsDto;
@@ -67,6 +68,7 @@ abstract class FileAdjustmentTask extends DataAdjustmentTask
     protected function readFile(string $file): string
     {
         $path = trailingslashit($this->getSiteRootPath()) . $file;
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($path);
         if (($content = file_get_contents($path)) === false) {
             throw new WPStagingException("Error - can't read " . $file);
         }

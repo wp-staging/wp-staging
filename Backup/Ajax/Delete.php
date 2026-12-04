@@ -118,13 +118,13 @@ class Delete extends AbstractTemplateComponent
         }
 
  
-        if (!$backupMetadata->getIsMultipartBackup()) {
+        if (!$backupMetadata->getIsMultipartBackup() && !$backupMetadata->isLocked()) {
             return true;
         }
 
         $errors = [];
-
-        foreach ($backupMetadata->getMultipartMetadata()->getBackupParts() as $part) {
+        $parts  = $backupMetadata->isLocked() ? $this->backupsFinder->findPartNamesOfLockedBackup($backup) : $backupMetadata->getMultipartMetadata()->getBackupParts();
+        foreach ($parts as $part) {
             $backupPart = $this->backupPathResolver->resolveBackupPartPath($part, $backup->getFilename());
             if ($backupPart === '') {
                 debug_log('WP STAGING: Refused to delete a backup part that does not belong to this backup: ' . $part);

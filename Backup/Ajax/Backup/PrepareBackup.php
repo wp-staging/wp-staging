@@ -131,9 +131,10 @@ class PrepareBackup extends PrepareJob
 
 
 
+
     private function discardServerOwnedKeysSentWithTheRequest(array $data): array
     {
-        unset($data['scheduleId'], $data['isStartedByRunNow'], $data['isWpCliRequest'], $data['isRestRequest']);
+        unset($data['scheduleId'], $data['isStartedByRunNow'], $data['isWpCliRequest'], $data['isRestRequest'], $data['excludedPaths'], $data['excludedTables']);
 
         return $data;
     }
@@ -256,6 +257,8 @@ class PrepareBackup extends PrepareJob
             'isSyncRequest'                  => false,
             'backupExcludedDirectories'      => '',
             'pushPrepareData'                => [],
+            'excludedPaths'                  => [],
+            'excludedTables'                 => [],
         ];
 
         $data = wp_parse_args($data, $defaults);
@@ -329,6 +332,9 @@ class PrepareBackup extends PrepareJob
         if (!is_array($data['pushPrepareData'])) {
             $data['pushPrepareData'] = [];
         }
+
+        $data['excludedPaths']  = array_values(array_filter((array)$data['excludedPaths'], 'is_string'));
+        $data['excludedTables'] = array_values(array_filter((array)$data['excludedTables'], 'is_string'));
 
         return $data;
     }

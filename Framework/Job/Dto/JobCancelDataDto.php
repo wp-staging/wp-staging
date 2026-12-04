@@ -14,6 +14,11 @@ class JobCancelDataDto extends JobDataDto
 
     private $jobIdBeingCancelled = '';
 
+
+
+
+    private $cancelReason = '';
+
     public function getType(): string
     {
         return $this->type;
@@ -32,5 +37,15 @@ class JobCancelDataDto extends JobDataDto
     public function setJobIdBeingCancelled(string $jobIdBeingCancelled)
     {
         $this->jobIdBeingCancelled = $jobIdBeingCancelled;
+    }
+
+    public function getCancelReason(): string
+    {
+        return $this->cancelReason;
+    }
+
+    public function setCancelReason(string $cancelReason)
+    {
+        $this->cancelReason = $cancelReason;
     }
 }

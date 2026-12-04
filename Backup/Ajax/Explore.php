@@ -3,6 +3,7 @@
 namespace WPStaging\Backup\Ajax;
 
 use WPStaging\Backup\Entity\BackupMetadata;
+use WPStaging\Backup\Service\Encryption\EncryptedBackupNotices;
 use WPStaging\Backup\IndexLineDtoFactory;
 use WPStaging\Backup\Utils\BackupPathResolver;
 use WPStaging\Framework\Component\AbstractTemplateComponent;
@@ -80,6 +81,9 @@ class Explore extends AbstractTemplateComponent
 
         try {
             $metadata = (new BackupMetadata())->hydrateByFilePath($backupFile);
+            if ($metadata->getIsEncrypted()) {
+                throw new \RuntimeException(EncryptedBackupNotices::getLockedActionMessage());
+            }
         } catch (\Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()]);
         }
@@ -137,6 +141,9 @@ class Explore extends AbstractTemplateComponent
 
         try {
             $metadata = (new BackupMetadata())->hydrateByFilePath($backupFile);
+            if ($metadata->getIsEncrypted()) {
+                throw new \RuntimeException(EncryptedBackupNotices::getLockedActionMessage());
+            }
         } catch (\Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()]);
         }
@@ -182,6 +189,9 @@ class Explore extends AbstractTemplateComponent
 
         try {
             $metadata = (new BackupMetadata())->hydrateByFilePath($backupFile);
+            if ($metadata->getIsEncrypted()) {
+                throw new \RuntimeException(EncryptedBackupNotices::getLockedActionMessage());
+            }
         } catch (\Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()]);
         }
@@ -221,6 +231,9 @@ class Explore extends AbstractTemplateComponent
 
         try {
             $metadata = (new BackupMetadata())->hydrateByFilePath($backupFile);
+            if ($metadata->getIsEncrypted()) {
+                throw new \RuntimeException(EncryptedBackupNotices::getLockedActionMessage());
+            }
         } catch (\Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()]);
         }

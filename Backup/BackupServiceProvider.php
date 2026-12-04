@@ -32,6 +32,9 @@ use WPStaging\Backup\Service\Database\Importer\Insert\ExtendedInserterWithoutTra
 use WPStaging\Backup\Service\Database\Importer\Insert\QueryInserter;
 use WPStaging\Backup\Ajax\BackupSpeedIndex;
 use WPStaging\Backup\Ajax\Explore;
+use WPStaging\Backup\Entity\BackupMetadata;
+use WPStaging\Backup\Service\Encryption\BackupKeyRing;
+use WPStaging\Backup\Service\Encryption\SealedBackupMetadata;
 use WPStaging\Core\Cron\Cron;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Adapter\DirectoryInterface;
@@ -75,6 +78,11 @@ class BackupServiceProvider extends FeatureServiceProvider
         $this->container->when(FilesystemScanner::class)
                         ->needs(SeekableQueueInterface::class)
                         ->give(FileSeekableQueue::class);
+
+        $this->container->singleton(BackupKeyRing::class);
+        BackupMetadata::setSealedMetadataOpener(function (array $metadataLine) {
+            return $this->container->make(SealedBackupMetadata::class)->openLine($metadataLine);
+        });
 
         $this->hookDatabaseImporterQueryInserter();
     }

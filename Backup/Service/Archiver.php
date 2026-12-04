@@ -7,20 +7,22 @@ namespace WPStaging\Backup\Service;
 use Exception;
 use LogicException;
 use RuntimeException;
+use WPStaging\Core\WPStaging;
 use WPStaging\Backup\BackupFileIndex;
 use WPStaging\Backup\BackupHeader;
 use WPStaging\Backup\Dto\Job\JobBackupDataDto;
 use WPStaging\Backup\Dto\Service\ArchiverDto;
 use WPStaging\Backup\Entity\BackupMetadata;
 use WPStaging\Backup\Exceptions\BackupSkipItemException;
+use WPStaging\Backup\Service\Encryption\SealedBackupMetadata;
 use WPStaging\Backup\FileHeader;
-use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Adapter\PhpAdapter;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Filesystem\DiskWriteCheck;
 use WPStaging\Framework\Filesystem\FileObject;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\PartIdentifier;
 use WPStaging\Framework\Filesystem\PathIdentifier;
 use WPStaging\Framework\Job\Dto\JobDataDto;
@@ -516,7 +518,7 @@ class Archiver
             $this->setBackupMetadataCategoryInfo($backupMetadata, $jobDataDto);
         }
 
-        $this->tempBackup->append(json_encode($backupMetadata));
+        $this->tempBackup->append(WPStaging::make(SealedBackupMetadata::class)->encodeLine($backupMetadata));
         if (!$this->isBackupFormatV1()) {
             $this->backupHeader->readFromPath($this->tempBackup->getFilePath());
             $this->backupHeader->setMetadataStartOffset($backupSizeAfterAddingIndex);
@@ -612,11 +614,20 @@ class Archiver
     {
         return sprintf(
             '%s_%s_%s.%s',
-            parse_url(get_home_url())['host'],
+            $this->getBackupFileNamePrefix(),
             current_time('Ymd-His'),
             $this->getBackupFileNameId(),
             self::BACKUP_EXTENSION
         );
+    }
+
+    protected function getBackupFileNamePrefix(): string
+    {
+        if ($this->jobDataDto instanceof JobBackupDataDto) {
+            return $this->jobDataDto->getBackupFileNamePrefix();
+        }
+
+        return (string)parse_url(get_home_url(), PHP_URL_HOST);
     }
 
 
@@ -1112,7 +1123,7 @@ class Archiver
 
     private function measureFileBytes(string $filePath): int
     {
-        Filesystem::dropCachedCopyOfFile($filePath);
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($filePath);
         clearstatcache(true, $filePath);
         if (!file_exists($filePath)) {
             return 0;
@@ -1132,8 +1143,8 @@ class Archiver
 
     private function dropCachedCopiesOfTempBackupAndIndex()
     {
-        Filesystem::dropCachedCopyOfFile($this->tempBackup->getFilePath());
-        Filesystem::dropCachedCopyOfFile($this->tempBackupIndex->getFilePath());
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($this->tempBackup->getFilePath());
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($this->tempBackupIndex->getFilePath());
     }
 
     private function isBackupFormatV1(): bool

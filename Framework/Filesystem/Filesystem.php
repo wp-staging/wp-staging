@@ -10,7 +10,6 @@ use WPStaging\Vendor\Psr\Log\LoggerInterface;
 use RuntimeException;
 use WPStaging\Backend\Pro\Modules\Jobs\Copiers\Copier;
 use WPStaging\Framework\Adapter\PhpAdapter;
-use WPStaging\Framework\Adapter\Directory;
 
 use function WPStaging\functions\debug_log;
 
@@ -39,9 +38,6 @@ class Filesystem extends FilterableDirectoryIterator
 
  
     private $logger;
-
- 
-    private static $cachedCopyNotDroppedReported = false;
 
  
     private $bypassPermissionExceptions;
@@ -535,6 +531,41 @@ class Filesystem extends FilterableDirectoryIterator
 
 
 
+
+    public function deleteProtectionFilesLast(string $path): bool
+    {
+        $folder = trailingslashit($path);
+        foreach ($this->getEntriesExceptProtectionFiles($folder) as $entry) {
+            if (is_dir($folder . $entry) && !is_link($folder . $entry) && !$this->delete($folder . $entry, false, true)) {
+                return false;
+            }
+
+            $this->deleteItem(new SplFileInfo($folder . $entry));
+        }
+
+        return $this->delete($path);
+    }
+
+
+
+
+
+
+
+    public function getEntriesExceptProtectionFiles(string $folder): array
+    {
+        $entries = is_dir($folder) && is_readable($folder) ? scandir($folder) : [];
+
+        return array_values(array_diff($entries ?: [], ['.', '..'], DirectoryListing::PROTECTION_FILES));
+    }
+
+
+
+
+
+
+
+
     public function isFilenameExcluded(string $file, array $excludedFiles, bool $returnPattern = false)
     {
         $filename = basename($file);
@@ -609,69 +640,6 @@ class Filesystem extends FilterableDirectoryIterator
         }
 
         return preg_match($pattern, $string) === 1;
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-    public static function dropCachedCopyOfFile(string $filePath): bool
-    {
-        if (!is_file($filePath) || !is_readable($filePath)) {
-            return false;
-        }
-
-        $handle = fopen($filePath, 'rb');
-        if ($handle === false) {
-            return false;
-        }
-
-        if (!flock($handle, LOCK_SH | LOCK_NB)) {
-            self::reportCachedCopyNotDropped($filePath);
-            fclose($handle);
-            return false;
-        }
-
-        flock($handle, LOCK_UN);
-        fclose($handle);
-
-        return true;
-    }
-
-
-
-
-
-
-
-
-    private static function reportCachedCopyNotDropped(string $filePath)
-    {
-        if (self::$cachedCopyNotDroppedReported) {
-            return;
-        }
-
-        self::$cachedCopyNotDroppedReported = true;
-
-        debug_log(WPStaging::make(Directory::class)->redactWorkingFileNames(
-            'Could not lock a job working file to refresh it from storage: ' . $filePath
-        ));
-    }
-
-
-
-
-
-    public static function resetCachedCopyNotDroppedReport()
-    {
-        self::$cachedCopyNotDroppedReported = false;
     }
 
 
@@ -1189,7 +1157,8 @@ class Filesystem extends FilterableDirectoryIterator
             return true;
         }
 
-        return mkdir($directory, 0775, true);
+ 
+        return mkdir($directory, 0775, true) || is_dir($directory);
     }
 
 

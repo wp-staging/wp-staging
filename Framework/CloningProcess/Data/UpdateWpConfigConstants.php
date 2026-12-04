@@ -9,6 +9,7 @@ use WPStaging\Framework\Utils\SlashMode;
 use WPStaging\Framework\Utils\WpDefaultDirectories;
 use RuntimeException;
 use WPStaging\Framework\Adapter\Directory;
+use WPStaging\Framework\Adapter\WpAdapter;
 use WPStaging\Staging\Tasks\StagingSite\FileAdjustment\UpdateWpConfigConstantsTask;
 use WPStaging\Framework\SiteInfo;
 use WPStaging\Framework\Traits\WithUnfinishedCloneWpConfigGuard;
@@ -112,6 +113,10 @@ class UpdateWpConfigConstants extends FileCloningService
         $jetpackHelper = WPStaging::make(Jetpack::class);
         if ($jetpackHelper->isJetpackActive()) {
             $replaceOrAdd[Jetpack::STAGING_MODE_CONST] = 'true';
+        }
+
+        if (WPStaging::make(WpAdapter::class)->isPluginActive('w3-total-cache/w3-total-cache.php')) {
+            $replaceOrAdd['W3TC_INSTANCE_ID'] = crc32($this->dto->getStagingSiteUrl());
         }
 
         $delete = [];

@@ -4,12 +4,13 @@ namespace WPStaging\Backend\Modules\Jobs;
 
 use Exception;
 use UnexpectedValueException;
-use WPStaging\Core\Utils\Logger;
 use WPStaging\Core\WPStaging;
+use WPStaging\Core\Utils\Logger;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\CloningProcess\ExcludedPlugins;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\Filters\ExcludeFilter;
 use WPStaging\Framework\Filesystem\PathChecker;
 use WPStaging\Framework\Filesystem\PathIdentifier;
@@ -369,6 +370,7 @@ class Directories extends JobExecutable
 
     public function open(string $file, string $mode)
     {
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($file);
         $file_handle = @fopen($file, $mode);
         if ($file_handle === false) {
             $this->returnException(sprintf(__('Unable to open %s with mode %s', 'wp-staging'), $file, $mode));

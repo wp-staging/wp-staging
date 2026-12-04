@@ -124,7 +124,7 @@ if ($isMultisite) {
                                     <svg class="wpstg-radio-card-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
                                     <strong class="wpstg-radio-card-heading wpstg-text-sm"><?php esc_html_e('Full Site Backup', 'wp-staging'); ?></strong>
                                 </div>
-                                <p class="wpstg-backup-type-full-description wpstg-form-description wpstg-whitespace-nowrap" data-summary-description="<?php echo esc_attr($isMultisite ? ($isEntireScope ? __('Database, plugins, themes, media, and site files.', 'wp-staging') : $networkCurrentIncludedDesc) : __('Database, plugins, themes, media, wp-content files, and other WP root folders.', 'wp-staging')); ?>">
+                                <p class="wpstg-backup-type-full-description wpstg-form-description" data-summary-description="<?php echo esc_attr($isMultisite ? ($isEntireScope ? __('Database, plugins, themes, media, and site files.', 'wp-staging') : $networkCurrentIncludedDesc) : __('Database, plugins, themes, media, wp-content files, and other WP root folders.', 'wp-staging')); ?>">
                                     <?php echo esc_html($isMultisite ? ($isEntireScope ? __('Everything needed to restore the network.', 'wp-staging') : $networkCurrentFullBackupDesc) : __('Everything needed to restore this site.', 'wp-staging')); ?>
                                 </p>
                             </div>
@@ -520,7 +520,7 @@ if ($isMultisite) {
                     <span class="wpstg--tooltip">
                         <img class="wpstg--dashicons wpstg--grey" src="<?php echo esc_url($urlAssets); ?>svg/info-outline.svg" alt="info" />
                         <span class="wpstg--tooltiptext wpstg-bottom-0">
-                            <?php esc_html_e('This runs the backup in the background and means you can close the window or open another WordPress page and the backup process will not stop.', 'wp-staging'); ?>
+                            <?php esc_html_e('Runs the backup on the server, so you can close this page. Try it when a hosting security check stops a backup in this window.', 'wp-staging'); ?>
                             <br /><?php esc_html_e('You will be notified by e-mail or slack if the backup fails. (If activated in WP Staging settings)', 'wp-staging'); ?>
                         </span>
                     </span>

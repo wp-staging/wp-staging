@@ -56,6 +56,21 @@ class BackupEncryptionService
  
     const VERIFICATION_PLAINTEXT = 'WPSTG_ENCRYPTION_VERIFY';
 
+ 
+    const RECORD_LABEL_METADATA = 'wpstg-meta-v1';
+
+ 
+    const RECORD_LABEL_INDEX = 'wpstg-index-v1';
+
+ 
+    const RECORD_LABEL_INDEX_END = 'wpstg-index-end-v1';
+
+ 
+    const RECORD_LABEL_HEADER = 'wpstg-header-v1';
+
+ 
+    const CONSTANT_SKIP_DAMAGED_ENCRYPTED_FILES = 'WPSTG_RESTORE_SKIP_DAMAGED_ENCRYPTED_FILES';
+
 
 
 
@@ -288,6 +303,67 @@ class BackupEncryptionService
 
 
 
+
+
+
+
+
+
+
+    public function sealRecord(string $plaintext, string $key, string $macKey, string $label, int $ordinal): string
+    {
+        list($recordKey, $recordMacKey) = $this->deriveRecordKeys($key, $macKey, $label);
+        $iv         = random_bytes(self::IV_LENGTH);
+        $chunks     = $plaintext === '' ? [''] : str_split($plaintext, self::CHUNK_SIZE);
+        $chunkCount = count($chunks);
+        $sealed     = $iv;
+        foreach ($chunks as $chunkIndex => $chunk) {
+            $ciphertext = $this->encryptChunk($chunk, $recordKey, $iv, $chunkIndex);
+            $sealed    .= $ciphertext . $this->authenticateRecordChunk($ciphertext, $recordMacKey, $iv, $ordinal, $chunkIndex, $chunkCount);
+        }
+
+        return base64_encode($sealed);
+    }
+
+
+
+
+
+
+
+
+
+
+    public function openRecord(string $record, string $key, string $macKey, string $label, int $ordinal): string
+    {
+        $sealed = base64_decode($record, true);
+        if ($sealed === false || strlen($sealed) < self::IV_LENGTH + self::HMAC_TAG_LENGTH) {
+            throw new RuntimeException('HMAC verification failed for a sealed backup record.');
+        }
+
+        list($recordKey, $recordMacKey) = $this->deriveRecordKeys($key, $macKey, $label);
+        $iv           = substr($sealed, 0, self::IV_LENGTH);
+        $sealedChunks = str_split(substr($sealed, self::IV_LENGTH), self::CHUNK_SIZE + self::HMAC_TAG_LENGTH);
+        $chunkCount   = count($sealedChunks);
+        $plaintext    = '';
+        foreach ($sealedChunks as $chunkIndex => $sealedChunk) {
+            $ciphertext = (string)substr($sealedChunk, 0, -self::HMAC_TAG_LENGTH);
+            $tag        = (string)substr($sealedChunk, -self::HMAC_TAG_LENGTH);
+            if (strlen($sealedChunk) < self::HMAC_TAG_LENGTH || !hash_equals($this->authenticateRecordChunk($ciphertext, $recordMacKey, $iv, $ordinal, $chunkIndex, $chunkCount), $tag)) {
+                throw new RuntimeException('HMAC verification failed for a sealed backup record.');
+            }
+
+            $plaintext .= $this->decryptChunk($ciphertext, $recordKey, $iv, $chunkIndex);
+        }
+
+        return $plaintext;
+    }
+
+
+
+
+
+
     public static function isEncryptedIntegrityException(\Exception $exception): bool
     {
         $message = $exception->getMessage();
@@ -295,6 +371,31 @@ class BackupEncryptionService
         return strpos($message, 'HMAC verification failed') === 0
             || strpos($message, 'Cannot restore encrypted file') === 0
             || strpos($message, 'Invalid encryption IV') === 0;
+    }
+
+
+
+
+
+
+
+    private function deriveRecordKeys(string $key, string $macKey, string $label): array
+    {
+        return [$this->computeHmac($label, $key), $this->computeHmac($label, $macKey)];
+    }
+
+
+
+
+
+
+
+
+
+
+    private function authenticateRecordChunk(string $ciphertext, string $macKey, string $iv, int $ordinal, int $chunkIndex, int $chunkCount): string
+    {
+        return $this->computeHmac($iv . pack('NNN', $ordinal, $chunkIndex, $chunkCount) . $ciphertext, $macKey);
     }
 
 

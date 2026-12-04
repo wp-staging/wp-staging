@@ -16,4 +16,6 @@ class FileHeaderAttribute
     const REQUIRE_NEXT_PART = 0b0000000000000100;
 
     const ENCRYPTED = 0b0000000000001000;
+
+    const SEALED_HEADER = 0b0000000000010000;
 }

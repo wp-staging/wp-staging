@@ -123,6 +123,9 @@ class FilesystemScannerTask extends StagingTask
     protected $legacyExcludedFileNameMatchRules = [];
 
  
+    protected $legacyExcludedFilePaths = [];
+
+ 
     protected $isRootWebConfigExcluded = false;
 
  
@@ -286,13 +289,16 @@ class FilesystemScannerTask extends StagingTask
         ]);
 
         $legacyExcludedFilesFullPath = (array)apply_filters(self::FILTER_LEGACY_EXCLUDE_FILES_FULL_PATH, [
-            '.htaccess',
-            'db.php',
-            'object-cache.php',
-            'advanced-cache.php',
+            PathIdentifier::IDENTIFIER_WP_CONTENT . 'db.php',
+            PathIdentifier::IDENTIFIER_WP_CONTENT . 'object-cache.php',
+            PathIdentifier::IDENTIFIER_WP_CONTENT . 'advanced-cache.php',
         ]);
 
-        $this->legacyExcludedFileNameRules = $this->extractLegacyFileNameRules(array_merge($legacyExcludedFiles, $legacyExcludedFilesFullPath));
+        $legacyExcludedFilesFullPath   = array_filter($legacyExcludedFilesFullPath, 'is_string');
+        $legacyRulesWithoutPath        = preg_grep('#[/\\\\]#', $legacyExcludedFilesFullPath, PREG_GREP_INVERT);
+        $this->legacyExcludedFilePaths = array_map([$this, 'resolveLegacyFilePath'], $legacyExcludedFilesFullPath);
+
+        $this->legacyExcludedFileNameRules = $this->extractLegacyFileNameRules(array_merge($legacyExcludedFiles, $legacyRulesWithoutPath));
         $legacyFileNameMatchRules = $this->convertLegacyFileNamesToNameRules($legacyExcludedFiles);
         $webConfigRule = 'name_exact_matches web.config';
         $isUpdate = $this->jobDataDto->getJobType() === StagingSetup::JOB_UPDATE;
@@ -346,6 +352,7 @@ class FilesystemScannerTask extends StagingTask
             $excludeFolderRules,
             $excludeFileRules
         );
+        $this->filesystemScanner->setExcludedFilePaths($this->legacyExcludedFilePaths);
         $this->filesystemScanner->setRecursiveExcludeRules([
             '**/wp-staging*/**/node_modules', 
         ]);
@@ -604,6 +611,15 @@ class FilesystemScannerTask extends StagingTask
         }
 
         return untrailingslashit($this->filesystem->normalizePath($extraDirectory));
+    }
+
+ 
+    private function resolveLegacyFilePath(string $file): string
+    {
+        $file = preg_replace('#^wp-content[/\\\\]+#', PathIdentifier::IDENTIFIER_WP_CONTENT, trim($file));
+        $path = $this->resolveExtraDirectoryPath($file);
+
+        return preg_match('#^([a-zA-Z]:)?/#', $path) === 1 ? $path : $this->directory->getAbsPath() . $path;
     }
 
  

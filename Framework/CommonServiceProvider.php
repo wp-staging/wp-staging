@@ -11,6 +11,7 @@ use WPStaging\Framework\DI\ServiceProvider;
 use WPStaging\Framework\Filesystem\DebugLogReader;
 use WPStaging\Framework\Filesystem\DiskWriteCheck;
 use WPStaging\Framework\Filesystem\LogCleanup;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Mails\MailSender;
 use WPStaging\Framework\Network\SsrfProtection;
 use WPStaging\Framework\Notices\CliIntegrationNotice;
@@ -45,6 +46,7 @@ class CommonServiceProvider extends ServiceProvider
     {
         $this->container->singleton(DiskWriteCheck::class);
         $this->container->singleton(SsrfProtection::class);
+        $this->container->singleton(SharedStorageLock::class);
         $this->container->make(DebugLogReader::class)->listenDeleteLogRequest();
 
         add_action(Cron::ACTION_DAILY_EVENT, [$this, 'cleanupLogs'], 25, 0);

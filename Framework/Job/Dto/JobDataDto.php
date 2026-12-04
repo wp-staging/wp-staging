@@ -76,6 +76,9 @@ class JobDataDto extends AbstractDto
     protected $currentExecutionTimeDatabaseImport = 10;
 
  
+    protected $databaseImportUtf8mb4Tables = [];
+
+ 
     protected $isSlowMySqlServer = false;
 
  
@@ -361,6 +364,18 @@ class JobDataDto extends AbstractDto
     public function setCurrentExecutionTimeDatabaseImport($currentExecutionTimeDatabaseImport = 0)
     {
         $this->currentExecutionTimeDatabaseImport = $currentExecutionTimeDatabaseImport;
+    }
+
+ 
+    public function getDatabaseImportUtf8mb4Tables(): array
+    {
+        return $this->databaseImportUtf8mb4Tables;
+    }
+
+ 
+    public function setDatabaseImportUtf8mb4Tables(array $tables = [])
+    {
+        $this->databaseImportUtf8mb4Tables = array_values(array_unique(array_map('strval', $tables)));
     }
 
 

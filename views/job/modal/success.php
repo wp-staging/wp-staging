@@ -1,7 +1,7 @@
 <div id="wpstg--success-modal" class="wpstg--success-modal">
     <div id="wpstg--success-modal--inner">
         <h2 class="wpstg--success-modal--title">{title}</h2>
-        <p class="wpstg--success-modal--text">{text}</p>
+        <div class="wpstg--success-modal--text">{text}</div>
         <div class="wpstg--success-modal--primary-offer"></div>
         <div class="wpstg--success-modal--header">
             <button class="wpstg--success-modal--logs-button wpstg-btn wpstg-btn-ghost">{btnTxtLog}</button>

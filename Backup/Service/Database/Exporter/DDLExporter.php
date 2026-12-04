@@ -57,13 +57,13 @@ class DDLExporter extends AbstractExporter
         $tablesThenViews   = array_merge($this->tables, $this->views);
         $isMultisiteBackup = is_multisite() && !$this->isNetworkSiteBackup;
         foreach ($tablesThenViews as $tableOrView) {
- 
-            if ($this->isView($tableOrView, $this->views)) {
-                $this->viewDDLOrder->enqueueViewToBeWritten($tableOrView, $this->tableService->getCreateViewQuery($tableOrView));
+            if (in_array($tableOrView, $this->excludedTables)) {
                 continue;
             }
 
-            if (in_array($tableOrView, $this->excludedTables)) {
+ 
+            if ($this->isView($tableOrView, $this->views)) {
+                $this->viewDDLOrder->enqueueViewToBeWritten($tableOrView, $this->tableService->getCreateViewQuery($tableOrView));
                 continue;
             }
 

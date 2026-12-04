@@ -30,6 +30,12 @@ class JobBackupDataDto extends JobDataDto implements RemoteUploadDtoInterface
     private $excludedDirectories = [];
 
  
+    private $excludedPaths = [];
+
+ 
+    private $excludedTables = [];
+
+ 
     private $totalDirectories;
 
  
@@ -289,6 +295,16 @@ class JobBackupDataDto extends JobDataDto implements RemoteUploadDtoInterface
 
 
 
+
+
+    public function getBackupFileNamePrefix(): string
+    {
+        return $this->getIsEncrypted() ? 'backup' : (string)parse_url(get_home_url(), PHP_URL_HOST);
+    }
+
+
+
+
     public function getName()
     {
         return $this->name;
@@ -448,6 +464,40 @@ class JobBackupDataDto extends JobDataDto implements RemoteUploadDtoInterface
     public function setExcludedDirectories(array $excludedDirectories = [])
     {
         $this->excludedDirectories = $excludedDirectories;
+    }
+
+
+
+
+    public function getExcludedPaths(): array
+    {
+        return $this->excludedPaths;
+    }
+
+
+
+
+
+    public function setExcludedPaths(array $excludedPaths)
+    {
+        $this->excludedPaths = $excludedPaths;
+    }
+
+
+
+
+    public function getExcludedTables(): array
+    {
+        return $this->excludedTables;
+    }
+
+
+
+
+
+    public function setExcludedTables(array $excludedTables)
+    {
+        $this->excludedTables = $excludedTables;
     }
 
 

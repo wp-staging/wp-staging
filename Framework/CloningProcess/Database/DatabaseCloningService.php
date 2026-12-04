@@ -16,12 +16,6 @@ class DatabaseCloningService
 
 
 
-
-    const ROW_VALUES_CONNECTION_CHARSET = 'utf8mb4';
-
-
-
-
     protected $dto;
 
 
@@ -83,17 +77,17 @@ class DatabaseCloningService
             $columnTypes  = $insertValues->readColumnTypes($this->dto->getProductionDb(), $srcTableName);
 
  
-            $productionDb     = $this->dto->getProductionDb();
-            $rowValuesCharset = $this->rowValuesConnectionCharset($productionDb, $srcTableName);
-            $this->applyRowValuesConnectionCharset($productionDb, $rowValuesCharset);
+            $productionDb      = $this->dto->getProductionDb();
+            $rowValuesCharset  = $insertValues->rowValuesConnectionCharset($productionDb, $srcTableName, $stagingDb);
+            $productionCharset = $insertValues->applyRowValuesConnectionCharset($productionDb, $rowValuesCharset);
             try {
                 $result = $productionDb->get_results($preparedQuery, ARRAY_A);
             } finally {
-                $this->restoreConfiguredConnectionCharset($productionDb, $rowValuesCharset);
+                $insertValues->restoreConnectionCharset($productionDb, $productionCharset);
             }
 
-            $this->applyRowValuesConnectionCharset($stagingDb, $rowValuesCharset);
-            $isCommitted = false;
+            $stagingCharset = $insertValues->applyRowValuesConnectionCharset($stagingDb, $rowValuesCharset);
+            $isCommitted    = false;
 
             try {
  
@@ -144,7 +138,7 @@ class DatabaseCloningService
 
                 $stagingDb->query('SET FOREIGN_KEY_CHECKS=1;');
                 $stagingDb->query('SET autocommit=1;');
-                $this->restoreConfiguredConnectionCharset($stagingDb, $rowValuesCharset);
+                $insertValues->restoreConnectionCharset($stagingDb, $stagingCharset);
             }
         } else {
             $this->log("Copy data from $srcTableName to $destTableName - $offset to $rows records");
@@ -409,81 +403,6 @@ class DatabaseCloningService
     {
         $prependString = $this->dto->isExternal() ? "DB External Copy: " : "DB Copy: ";
         $this->dto->getJob()->log($prependString . $message, $type);
-    }
-
-
-
-
-
-
-
-
-
-    private function rowValuesConnectionCharset($db, $tableName)
-    {
-        if (!$db->ready || empty($db->charset) || $db->charset === self::ROW_VALUES_CONNECTION_CHARSET) {
-            return null;
-        }
-
-        if ($this->tableTextColumnsAllShareTheConnectionCharset($db, $tableName)) {
-            return null;
-        }
-
-        return self::ROW_VALUES_CONNECTION_CHARSET;
-    }
-
-
-
-
-
-
-
-
-
-    private function tableTextColumnsAllShareTheConnectionCharset($db, $tableName)
-    {
-        $columnNames = $db->get_col('SHOW COLUMNS FROM `' . $tableName . '`');
-        if (empty($columnNames)) {
-            return true;
-        }
-
-        foreach ($columnNames as $columnName) {
-            $columnCharset = $db->get_col_charset($tableName, $columnName);
-            if ($columnCharset === false || $columnCharset instanceof \WP_Error || $columnCharset === $db->charset) {
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
-
-
-
-
-    private function applyRowValuesConnectionCharset($db, $rowValuesCharset)
-    {
-        if (!$db->ready || $rowValuesCharset === null) {
-            return;
-        }
-
-        $db->set_charset($db->dbh, $rowValuesCharset);
-    }
-
-
-
-
-
-
-    private function restoreConfiguredConnectionCharset($db, $rowValuesCharset)
-    {
-        if (!$db->ready || $rowValuesCharset === null) {
-            return;
-        }
-
-        $db->set_charset($db->dbh, $db->charset);
     }
 
 

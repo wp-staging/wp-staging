@@ -77,6 +77,17 @@ try {
                     <input id="wpstg-backup-url" class="wpstg-input wpstg-input-md" name="wpstg-backup-url" type="text" placeholder="https://example.com/.../backups/your-backup.wpstg"/>
                     <div class="wpstg-backup-url-container-desc"><?php esc_html_e("Get the link from Backup &#10132; Actions &#10132; Copy Backup Link.", "wp-staging"); ?></div>
                 </div>
+                <div
+                    id="wpstg-backup-url-certificate"
+                    class="wpstg-mx-2 wpstg-mt-3 wpstg-rounded-lg wpstg-border wpstg-border-solid wpstg-border-amber-200 wpstg-bg-amber-50 wpstg-px-4 wpstg-py-3 wpstg-text-left dark:wpstg-border-amber-800 dark:wpstg-bg-amber-950/30"
+                    hidden
+                >
+                    <p class="wpstg-backup-url-certificate-message wpstg-m-0 wpstg-text-sm wpstg-font-semibold wpstg-text-amber-900 dark:wpstg-text-amber-100"></p>
+                    <label class="wpstg-mt-2 wpstg-flex wpstg-items-start wpstg-gap-2 wpstg-text-xs wpstg-text-amber-800 dark:wpstg-text-amber-200">
+                        <input type="checkbox" class="wpstg-checkbox">
+                        <span><?php esc_html_e("Download without verifying the server's certificate. Only use this if you trust the source.", 'wp-staging'); ?></span>
+                    </label>
+                </div>
                 <p class="wpstg-backup-direct-upload-notice">
                     <?php esc_html_e('Or upload a backup file via FTP to:', 'wp-staging'); ?><br>
                     <code><?php echo esc_html($uploadDirectory) ?></code>

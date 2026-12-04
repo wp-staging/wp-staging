@@ -220,6 +220,14 @@ abstract class PrepareJob
             return new WP_Error(423, 'A foreground job is waiting before its next request.');
         }
 
+        if (!empty(WPStaging::make(JobTransientCache::class)->getOwnedRunningJob())) {
+            $retryAt = time() + self::WORKER_STOPPED_RETRY_DELAY_SECONDS;
+            $this->queueAction($args, $retryAt);
+            wp_schedule_single_event($retryAt, QueueProcessor::ACTION_QUEUE_PROCESS, ['ownedJobHold', $args['jobId'] ?? '']);
+            $this->processLock->unlockProcess();
+            return new WP_Error(423, 'A push or restore is still running.');
+        }
+
         Hooks::doAction(self::ACTION_JOB_PICKED_UP, isset($args['jobId']) ? (string)$args['jobId'] : '');
 
         try {

@@ -38,6 +38,21 @@ abstract class AbstractBackupMetadata implements \JsonSerializable
 
     const FILTER_BACKUP_FORMAT_V1 = 'wpstg.backup.format_v1';
 
+ 
+    const SEALED_ENVELOPE_FIELDS = ['backupVersion', 'isEncrypted', 'isZlibCompressed', 'encryptionSalt', 'encryptionVerificationToken'];
+
+ 
+    const SEALED_METADATA_FIELD = 'sealedMetadata';
+
+ 
+    const SEALED_FORMAT_FIELD = 'sealedFormat';
+
+ 
+    const SEALED_FORMAT = 1;
+
+ 
+    private static $sealedMetadataOpener = null;
+
 
 
 
@@ -236,6 +251,12 @@ abstract class AbstractBackupMetadata implements \JsonSerializable
  
     private $osArchitecture;
 
+ 
+    private $isLocked = false;
+
+ 
+    private $isEncryptedWithReadableMetadata = false;
+
     #[\ReturnTypeWillChange]
     public function jsonSerialize(): array
     {
@@ -248,6 +269,7 @@ abstract class AbstractBackupMetadata implements \JsonSerializable
     public function toArray(): array
     {
         $array = get_object_vars($this);
+        unset($array['isLocked'], $array['isEncryptedWithReadableMetadata']);
 
         return [
             'networks' => [
@@ -299,11 +321,94 @@ abstract class AbstractBackupMetadata implements \JsonSerializable
 
     public function hydrateByFile(FileObject $file): BackupMetadata
     {
-        $reader = new BackupMetadataReader($file);
+        $reader   = new BackupMetadataReader($file);
+        $metadata = (new static())->hydrateByMetadataLine($reader->readBackupMetadata()); // @phpstan-ignore-line
+        if ($metadata->isLocked()) {
+            $metadata->setDateCreated((string)$file->getMTime());
+        }
 
-        $backupMetadataArray = $reader->readBackupMetadata();
+        return $metadata; // @phpstan-ignore-line
+    }
 
-        return (new static())->hydrate($backupMetadataArray); // @phpstan-ignore-line
+
+
+
+
+
+
+
+    public function hydrateByMetadataLine(array $metadataLine): BackupMetadata
+    {
+        if (!array_key_exists(self::SEALED_METADATA_FIELD, $metadataLine)) {
+            $this->hydrate($metadataLine);
+            $this->isEncryptedWithReadableMetadata = $this->getIsEncrypted();
+
+            return $this; // @phpstan-ignore-line
+        }
+
+        $openedMetadata = self::$sealedMetadataOpener === null ? null : call_user_func(self::$sealedMetadataOpener, $metadataLine);
+        if (is_array($openedMetadata)) {
+            return $this->hydrate($openedMetadata);
+        }
+
+        $this->clearCurrentSiteDefaults();
+        $this->hydrate(array_intersect_key($metadataLine, array_flip(self::SEALED_ENVELOPE_FIELDS)));
+        $this->setIsEncrypted(true);
+        $this->isLocked = true;
+
+        return $this; // @phpstan-ignore-line
+    }
+
+
+
+
+
+    private function clearCurrentSiteDefaults()
+    {
+        $this->wpstgVersion            = '';
+        $this->siteUrl                 = '';
+        $this->homeUrl                 = '';
+        $this->absPath                 = '';
+        $this->backupType              = '';
+        $this->uploadsPath             = '';
+        $this->uploadsUrl              = '';
+        $this->phpShortOpenTags        = false;
+        $this->wpBakeryActive          = false;
+        $this->isJetpackActive         = false;
+        $this->isCreatedOnWordPressCom = false;
+        $this->subdomainInstall        = false;
+        $this->hostingType             = '';
+        $this->phpArchitecture         = '';
+        $this->osArchitecture          = '';
+        $this->setDateCreated('');
+        $this->setDateCreatedTimezone('');
+    }
+
+
+
+
+
+    public static function setSealedMetadataOpener($opener)
+    {
+        self::$sealedMetadataOpener = $opener;
+    }
+
+
+
+
+    public function getSealedEnvelope(): array
+    {
+        return array_intersect_key(get_object_vars($this), array_flip(self::SEALED_ENVELOPE_FIELDS));
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->isLocked;
+    }
+
+    public function isEncryptedWithReadableMetadata(): bool
+    {
+        return $this->isEncryptedWithReadableMetadata;
     }
 
 

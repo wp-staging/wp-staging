@@ -3,10 +3,12 @@
 namespace WPStaging\Framework\Queue;
 
 use RuntimeException;
+use WPStaging\Core\WPStaging;
 use WPStaging\Core\Utils\Logger;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Filesystem\FileObject;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Utils\Cache\Cache;
 
 use function WPStaging\functions\debug_log;
@@ -81,7 +83,7 @@ class FileSeekableQueue implements SeekableQueueInterface, \SeekableIterator
             throw new \BadMethodCallException();
         }
 
-        Filesystem::dropCachedCopyOfFile($path);
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($path);
         $this->handle       = new FileObject($path, $queueMode);
         $this->offsetBefore = null;
         $this->handle->setFlags(FileObject::DROP_NEW_LINE);

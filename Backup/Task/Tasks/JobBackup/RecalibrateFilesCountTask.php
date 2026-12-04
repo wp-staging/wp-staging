@@ -88,20 +88,8 @@ class RecalibrateFilesCountTask extends BackupTask
     protected function recalibrateTotalFilesCount()
     {
         $totalFilesInMetadata = $this->metadata->getTotalFiles();
-        $totalFilesInBackup   = 0;
-        $lastFileInFilesIndex = $this->metadata->getHeaderEnd();
-
-        $backupFile = new FileObject($this->currentBackupFile, FileObject::MODE_APPEND_AND_READ);
-
-        $backupFile->fseek($this->metadata->getHeaderStart());
-        while ($backupFile->valid() && $backupFile->ftell() < $lastFileInFilesIndex) {
-            $line = $backupFile->readAndMoveNext();
-            if (empty($line) || in_array($line, BackupValidator::LINE_BREAKS)) {
-                continue;
-            }
-
-            $totalFilesInBackup++;
-        }
+        $backupFile           = new FileObject($this->currentBackupFile, FileObject::MODE_APPEND_AND_READ);
+        $totalFilesInBackup   = WPStaging::make(BackupValidator::class)->countFilesInIndex($backupFile, $this->metadata);
 
         if ($totalFilesInMetadata === $totalFilesInBackup) {
             return;

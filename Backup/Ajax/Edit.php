@@ -3,6 +3,7 @@
 namespace WPStaging\Backup\Ajax;
 
 use WPStaging\Backup\Entity\BackupMetadata;
+use WPStaging\Backup\Service\Encryption\EncryptedBackupNotices;
 use WPStaging\Backup\Service\BackupMetadataEditor;
 use WPStaging\Backup\Service\BackupsFinder;
 use WPStaging\Backup\Utils\BackupPathResolver;
@@ -87,6 +88,9 @@ class Edit extends AbstractTemplateComponent
                 try {
                     $file     = new FileObject($backup->getPathname(), FileObject::MODE_APPEND_AND_READ);
                     $metaData = (new BackupMetadata())->hydrateByFile($file);
+                    if ($metaData->getIsEncrypted()) {
+                        throw new \UnexpectedValueException(EncryptedBackupNotices::getLockedActionMessage());
+                    }
 
                     if ($metaData->getIsMultipartBackup()) {
                         $this->updateBackupParts($metaData, $name, $notes, $backup->getFilename());

@@ -47,7 +47,7 @@ class UpdateStagingOptionsTable extends DBCloningService
 
     private function updateAllOptionsTables()
     {
-        foreach (get_sites() as $site) {
+        foreach (get_sites(['number' => 0]) as $site) {
             $tableName = $this->getOptionTableWithoutBasePrefix($site->blog_id);
             $this->setOptionTable($tableName);
 
@@ -136,7 +136,7 @@ class UpdateStagingOptionsTable extends DBCloningService
             $update['upload_path'] = '';
         }
 
-        if ($this->dto->getMainJob() !== MainJob::UPDATE) {
+        if ($this->shouldEmptyStagingSitesRecord($sourceBlogId)) {
             $update[Sites::STAGING_SITES_OPTION] = serialize([]);
         }
 
@@ -179,6 +179,18 @@ class UpdateStagingOptionsTable extends DBCloningService
         $this->deleteOptions($toDelete);
 
         return true;
+    }
+
+
+
+
+
+
+
+
+    private function shouldEmptyStagingSitesRecord($sourceBlogId): bool
+    {
+        return $this->dto->getMainJob() !== MainJob::UPDATE || ($this->isNetworkClone() && $sourceBlogId !== 1);
     }
 
 

@@ -8,6 +8,7 @@ use WPStaging\Framework\Filesystem\Filesystem;
 use WPStaging\Framework\Utils\Strings;
 use WPStaging\Backup\Job\Jobs\JobRestore;
 use WPStaging\Backup\Service\Archiver;
+use WPStaging\Backup\Service\Extractor;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Filesystem\Permissions;
 use WPStaging\Framework\Utils\Urls;
@@ -324,12 +325,8 @@ class Directory implements DirectoryInterface
             $this->ensureDirectoryPermissions($parentTmpDir);
 
  
-            if (!file_exists($this->tmpDirectory)) {
-                wp_mkdir_p($this->tmpDirectory);
-            }
-
- 
             $this->ensureDirectoryPermissions($this->tmpDirectory);
+            $this->filesystem->mkdir($this->tmpDirectory, true);
 
  
             if (!is_readable($this->tmpDirectory)) {
@@ -346,9 +343,27 @@ class Directory implements DirectoryInterface
         return $this->tmpDirectory;
     }
 
-    private function getTmpDirectoryWithoutCreatingIt(): string
+
+
+
+
+    public function getTmpDirectoryWithoutCreatingIt(): string
     {
         return trailingslashit(wp_normalize_path($this->getPluginWpContentDirectory() . JobRestore::TMP_DIRECTORY));
+    }
+
+
+
+
+
+
+    public function deleteSharedValidationDirectory()
+    {
+        try {
+            $this->filesystem->setRecursive(true)->delete($this->getTmpDirectoryWithoutCreatingIt() . Extractor::VALIDATE_DIRECTORY);
+        } catch (\Throwable $e) {
+            \WPStaging\functions\debug_log('WP STAGING: Could not delete the shared validation folder. ' . $this->redactWorkingFileNames($e->getMessage()));
+        }
     }
 
 

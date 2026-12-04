@@ -110,6 +110,12 @@ class DatabaseImporter
     private $client;
 
  
+    private $utf8mb4Tables = [];
+
+ 
+    private $siteConnectionCharacterSet = null;
+
+ 
     private $databaseImporterDto;
 
  
@@ -187,8 +193,9 @@ class DatabaseImporter
 
     public function setDatabase(DatabaseInterface $database)
     {
-        $this->database = $database;
-        $this->client   = $database->getClient();
+        $this->database                   = $database;
+        $this->client                     = $database->getClient();
+        $this->siteConnectionCharacterSet = null;
     }
 
 
@@ -508,6 +515,12 @@ class DatabaseImporter
         $this->tablesExcludedFromSearchReplace = $nonWpTables;
     }
 
+ 
+    public function setUtf8mb4Tables(array $tables)
+    {
+        $this->utf8mb4Tables = array_fill_keys($tables, true);
+    }
+
 
 
 
@@ -629,6 +642,8 @@ class DatabaseImporter
                 $query = $this->maybeShorterTableNameForInsertQuery($query);
             }
 
+            $hasFlushFailed = $this->utf8mb4Tables !== [] && $this->syncConnectionCharsetForQuery($query);
+
  
  
  
@@ -646,8 +661,7 @@ class DatabaseImporter
                 $this->logWarning($this->queryInserter->getLastError());
             }
 
-            $isInsertQuery  = true;
-            $hasFlushFailed = false;
+            $isInsertQuery = true;
         } else {
             $isInsertQuery = false;
 
@@ -655,6 +669,7 @@ class DatabaseImporter
  
  
             $hasFlushFailed = $this->queryInserter->commit() === false;
+            $this->restoreSiteConnectionCharacterSet();
 
             $this->replaceTableCollations($query);
             $this->queryCompatibility->removeDefiner($query);
@@ -864,6 +879,41 @@ class DatabaseImporter
         $this->publishCommittedPosition($isInsertQuery, $hasFlushFailed);
 
         return $result;
+    }
+
+    private function syncConnectionCharsetForQuery(string $query): bool
+    {
+        $needsUtf8mb4 = isset($this->utf8mb4Tables[$this->extractTableNameFromQuery($query)]);
+        if ($needsUtf8mb4 === ($this->siteConnectionCharacterSet !== null)) {
+            return false;
+        }
+
+        $hasFlushFailed = $this->queryInserter->commit() === false;
+        if (!$needsUtf8mb4) {
+            $this->restoreSiteConnectionCharacterSet();
+            return $hasFlushFailed;
+        }
+
+        $result = $this->client->query('SELECT @@character_set_client, @@collation_connection');
+        $row    = $result ? $this->client->fetchRow($result) : null;
+        if (is_array($row) && count($row) === 2 && preg_match('/^[A-Za-z0-9_]+:[A-Za-z0-9_]+$/', $row[0] . ':' . $row[1]) === 1) {
+            $this->siteConnectionCharacterSet = [(string)$row[0], (string)$row[1]];
+            $this->exec("SET NAMES 'utf8mb4'");
+        }
+
+        return $hasFlushFailed;
+    }
+
+ 
+    public function restoreSiteConnectionCharacterSet()
+    {
+        if ($this->siteConnectionCharacterSet === null) {
+            return;
+        }
+
+        list($charset, $collation)        = $this->siteConnectionCharacterSet;
+        $this->siteConnectionCharacterSet = null;
+        $this->exec("SET NAMES '$charset' COLLATE '$collation'");
     }
 
 

@@ -7,7 +7,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Tags: backup, wordpress backup, restore, move, transfer
 Requires at least: 3.6
 Tested up to: 7.1
-Stable tag: 4.23.0
+Stable tag: 4.24.0
 Requires PHP: 7.0
 
 WordPress backup plugin: backups, restore & migration in minutes. Clone or duplicate your site, test updates on a staging copy. 100% unit-tested.
@@ -283,31 +283,32 @@ The features below are available in [WP STAGING | PRO](https://wp-staging.com/ba
 
 == Changelog ==
 
-= 4.23.0 =
-* New: Add a low disk space mode that uploads each backup part to cloud storage and deletes it from the site while the backup is created. (Pro)
-* New: Warn before a push overwrites live WooCommerce orders, refunds or subscriptions that changed since the staging site last copied them. (Pro)
-* Enh: A failed staging or backup job now shows the error that stopped it above its logs.
-* Enh: Compare a staging site's stored data with its wp-config.php before updating or pushing it, and stop with a message naming the database setting or table prefix that differs.
-* UX: Keep the Remote Sync review step inside a laptop viewport (Pro).
-* UX: Show staging creation progress with step markers, the current step's percentage, the files and size copied, the time left and a live log.
-* UX: Show that a changed setting still needs to be saved, with a save bar on the General settings tab that counts the unsaved changes until they are saved or reverted, and a warning before leaving the page with a change still unsaved.
+= 4.24.0 =
+* New: Push single plugins, themes and database tables with Remote Sync and keep everything else on the remote site. (Pro)
+* Enh: An encrypted backup hides its contents, file list, source site and size until its password is entered. (Pro)
+* Enh: Offer a new backup in background when a hosting security check stops a backup.
+* Enh: Give each staging site its own W3 Total Cache instance ID when it is created or reset, so it stops sharing cached data with production.
+* Enh: Retired the Next-Gen engine rollback and its outdated warning about staging sites.
+* Enh: The plugin package now includes its GPL license file.
+* UX: A failed staging create, push or action now ends in the redesigned error dialog, with its log one click away.
+* UX: The changelog card on the WP STAGING pages shows the release summary below its header, so the date, the Pro feature count and View Details no longer break across lines, and the knowledge card beside it has the same header and height.
 * Security: This release includes security hardening. Updating is strongly recommended.
-* Fix: Backups no longer fail with "shorter than its last checkpoint" on hosts that run PHP on several servers sharing one network storage, such as Elementor Hosting.
-* Fix: Creating a staging site no longer stops when the database contains a view that points to a missing table.
-* Fix: Restores and backups no longer stop with "Next task of queue job is null or invalid" when a request overlaps a running step.
-* Fix: Say that a security check on the server stopped a backup or staging job, or that the server stopped answering, instead of reporting a PHP fatal error, and log what the server answered.
-* Fix: Allow creating staging site when ABSPATH is defined without a condition in wp-config.php.
-* Fix: Stop creating, updating, resetting or pushing a staging site from hanging when an empty folder cannot be created.
-* Fix: Connect to the database again instead of failing with 'Database handler / link is not set' during a staging update, and name the connection error when that fails
-* Fix: Keep an expired temporary backup link visible and revocable until WP STAGING deletes it, and show the date it is deleted instead of an expiry date.
-* Fix: Stop a generic "Job completed successfully" box from replacing the staging site created screen.
-* Fix: Stop a retried standalone restore from inserting database rows twice after the server cut a request short (Pro)
-* Plus 14 more fixes.
+* Fix: Staging, push, restore and uploads no longer lose or corrupt files on hosts that run PHP on several servers sharing one network storage, such as Elementor Hosting.
+* Fix: Copy tables with mixed character sets on a Next-Gen push from an external database without stopping or turning text into question marks. (Pro)
+* Fix: Next-Gen staging now honors full-path file exclusions, so a new staging site no longer receives the object-cache.php, db.php and advanced-cache.php drop-ins.
+* Fix: Keep Action Scheduler enabled on staging sites created or updated with a Personal or Business license. (Pro)
+* Fix: Keep WooCommerce scheduled actions running on a staging site unless they were turned off for that site. (Pro)
+* Fix: Keep the email, WooCommerce scheduler and cloning settings of a staging site when it is updated or a backup is restored onto it. (Pro)
+* Fix: The shared link of a Super Admin temporary login signs in as a network Super Admin. (Pro)
+* Fix: Stop Remote Sync pull wait tasks immediately and run cancel cleanup when a pull is cancelled. (Pro)
+* Fix: Hide the WP Staging menu from users who may not manage the plugin.
+* Fix: Translated words keep the space between them in every language.
+* Plus 1 more fix.
 
 WP STAGING Backup & Cloning | Full changelog:
 [https://wp-staging.com/wp-staging-changelog](https://wp-staging.com/wp-staging-changelog)
 
 == Upgrade Notice ==
 
-Compatible up to WordPress 7.0.
+Compatible up to WordPress 7.1.
 Many improvements for reliability and bug fixes. Please update to the latest version!

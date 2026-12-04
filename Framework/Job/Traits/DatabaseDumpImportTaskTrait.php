@@ -55,7 +55,12 @@ trait DatabaseDumpImportTaskTrait
 
         $this->stopWhenDatabaseDumpHasNoQueries($totalQueries);
         $this->setupExecutionTime();
-        $this->importDatabaseDump($tablePrefix);
+        try {
+            $this->importDatabaseDump($tablePrefix);
+        } finally {
+            $this->databaseImporter->restoreSiteConnectionCharacterSet();
+        }
+
         $this->persistCommittedImportLine();
         $this->logImportSpeedAndAdjustExecutionTime($queriesExecuted, $totalQueries, $startedAt);
 
@@ -72,6 +77,7 @@ trait DatabaseDumpImportTaskTrait
         $this->databaseImporterDto->setTmpPrefix($tablePrefix);
 
         $this->databaseImporter->setup($this->databaseImporterDto, true, "");
+        $this->databaseImporter->setUtf8mb4Tables($this->jobDataDto->getDatabaseImportUtf8mb4Tables());
         $databaseFile = $this->directory->getCacheDirectory() . $this->jobDataDto->getPrivateFileId() . '.wpstgdbtmp.sql';
         $this->requireNonEmptyDatabaseFile($databaseFile);
 

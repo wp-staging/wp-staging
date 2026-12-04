@@ -2,7 +2,10 @@
 
 namespace WPStaging\Framework\Job;
 
+use WPStaging\Backend\Modules\Jobs\Job;
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Facades\Hooks;
+use WPStaging\Framework\Utils\Cache\Cache;
 
 
 
@@ -273,9 +276,11 @@ class JobTransientCache
 
 
 
-    public function cancelJob(string $jobTitle)
+
+
+    public function cancelJob(string $jobTitle, string $message = '')
     {
-        $this->stopJob(self::STATUS_CANCELLED, $jobTitle);
+        $this->stopJob(self::STATUS_CANCELLED, $jobTitle, $message);
     }
 
 
@@ -439,6 +444,102 @@ class JobTransientCache
 
         delete_transient(self::TRANSIENT_CURRENT_JOB);
         set_transient(self::TRANSIENT_CURRENT_JOB, $jobData, $this->getRunningExpiry($jobData));
+    }
+
+ 
+    public function claimForCurrentUser()
+    {
+        $jobData = $this->getJob(true);
+        if ($jobData === null) {
+            return;
+        }
+
+        set_transient(self::TRANSIENT_CURRENT_JOB, array_merge($jobData, $this->getRequestOwner()), $this->getRunningExpiry($jobData));
+    }
+
+ 
+    public function getRequestOwner(): array
+    {
+        $userId = get_current_user_id();
+
+        return $userId === 0 ? [] : ['ownerId' => $userId, 'ownerCookieHash' => $this->getLoggedInCookieHash(), 'startedBy' => wp_get_current_user()->display_name];
+    }
+
+ 
+    public function refuseRequestUnlessOwner(int $httpCode = 409)
+    {
+        $refusal = $this->getOwnerRefusal();
+        if ($refusal !== '') {
+            wp_send_json_error($refusal, $httpCode);
+        }
+    }
+
+ 
+    public function getOwnerRefusal(): string
+    {
+        return $this->getRefusalUnlessRequestOwns($this->getOwnedRunningJob()) ?: $this->getRefusalUnlessRequestOwns($this->getClassicPushOwner());
+    }
+
+ 
+    public function getOwnedRunningJob(): array
+    {
+        $jobData = $this->getJob(true);
+
+        return !empty($jobData['ownerId']) && in_array($jobData['status'], [self::STATUS_RUNNING, self::STATUS_CANCELLED], true) ? $jobData : [];
+    }
+
+ 
+    private function getClassicPushOwner(): array
+    {
+        $cloneOptionsCache = $this->getCloneOptionsCache();
+        $cloneOptions      = $cloneOptionsCache->get([]);
+        if (empty($cloneOptions['owner']) || ($cloneOptions['mainJob'] ?? '') !== Job::PUSH || filemtime($cloneOptionsCache->getFilePath()) < time() - self::JOB_TRANSIENT_EXPIRY) {
+            return [];
+        }
+
+        return $cloneOptions['owner'];
+    }
+
+    public function getCloneOptionsCache(): Cache
+    {
+        $cloneOptionsCache = WPStaging::make(Cache::class);
+        $cloneOptionsCache->setLifetime(-1);
+        $cloneOptionsCache->setPath(WPStaging::getContentDir());
+        $cloneOptionsCache->setFilename(Job::CLONE_OPTIONS_KEY);
+
+        return $cloneOptionsCache;
+    }
+
+ 
+    public function getRefusalUnlessRequestOwns(array $jobData): string
+    {
+        if (empty($jobData['ownerId']) || $this->isRequestFromOwner($jobData)) {
+            return '';
+        }
+
+        $startedBy = esc_html($jobData['startedBy'] ?? '');
+        if (($jobData['type'] ?? '') === self::JOB_TYPE_RESTORE) {
+            /* translators: %s: user name */
+            return sprintf(__('This restore was started by %s, so only they can stop it.', 'wp-staging'), $startedBy);
+        }
+
+        /* translators: %s: user name */
+        return sprintf(__('This push was started by %s, so only they can stop it.', 'wp-staging'), $startedBy);
+    }
+
+ 
+    private function isRequestFromOwner(array $jobData): bool
+    {
+        if (is_user_logged_in()) {
+            return get_current_user_id() === (int)$jobData['ownerId'];
+        }
+
+        return $this->getLoggedInCookieHash() !== '' && hash_equals((string)($jobData['ownerCookieHash'] ?? ''), $this->getLoggedInCookieHash());
+    }
+
+    private function getLoggedInCookieHash(): string
+    {
+        return empty($_COOKIE[LOGGED_IN_COOKIE]) ? '' : hash('sha256', sanitize_text_field(wp_unslash($_COOKIE[LOGGED_IN_COOKIE])));
     }
 
  
