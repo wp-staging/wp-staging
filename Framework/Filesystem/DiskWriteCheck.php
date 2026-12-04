@@ -131,11 +131,11 @@ class DiskWriteCheck
             $result = $this->setLowLevelDiskFullFlag();
         }
 
-        $tmpDirectory = $this->directory->getTmpDirectory();
-        try {
-            $this->filesystem->delete($tmpDirectory);
-        } catch (\RuntimeException $e) {
-            throw new \RuntimeException('Permission Error: Can not empty the directory ' . $tmpDirectory, $e->getCode());
+        $tmpDirectory = $this->directory->getTmpDirectoryWithoutCreatingIt();
+        foreach ($this->filesystem->getEntriesExceptProtectionFiles($tmpDirectory) as $item) {
+            if ($this->filesystem->isEmptyDir($tmpDirectory . $item) && !$this->filesystem->delete($tmpDirectory . $item)) {
+                throw new \RuntimeException('Permission Error: Can not empty the directory ' . $tmpDirectory);
+            }
         }
 
  

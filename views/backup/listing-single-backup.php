@@ -25,6 +25,8 @@ $id                     = $backup->id;
 $automatedBackup        = $backup->automatedBackup;
 $isLegacy               = $backup->isLegacy;
 $isCorrupt              = $backup->isCorrupt;
+$isLocked               = $backup->isLocked;
+$isEncrypted            = $backup->isEncrypted;
 $isValidMultipartBackup = $backup->isValidMultipartBackup;
 $isMultipartBackup      = $backup->isMultipartBackup;
 $missingParts           = isset($backup->validationIssues['missingParts']) ? $backup->validationIssues['missingParts'] : [];
@@ -51,8 +53,9 @@ if (empty($indexFileError)) {
  
  
  
-$carriesBackupId = ($isCorrupt || $isLegacy) && preg_match('/_\d{8}-\d{6}_[a-f0-9]+\./', $backupName) === 1;
-$displayName     = $carriesBackupId ? WPStaging::make(Strings::class)->maskBackupFilename($backupName) : $backupName;
+$listedName      = $isLocked && $isMultipartBackup ? preg_replace('/\.[a-z]+\.\d+\.wpstg$/', '.wpstg', $backupName) : $backupName;
+$carriesBackupId = ($isCorrupt || $isLegacy || $isLocked) && preg_match('/_\d{8}-\d{6}_[a-f0-9]+\./', $listedName) === 1;
+$displayName     = $carriesBackupId ? WPStaging::make(Strings::class)->maskBackupFilename($listedName) : $listedName;
 
 $urls               = WPStaging::make(Urls::class);
 $permanentBackupUrl = $urls->maybeUseProtocolRelative($backup->downloadUrl);
@@ -88,12 +91,14 @@ $wpstgRestorePageUrl = add_query_arg([
         </span>
         <?php if (!$isCorrupt) : ?>
             <div class="wpstg-clone-labels">
+                <?php if (!$isLocked) : ?>
                 <span class="wpstg-clone-label"><?php echo esc_html($backup->getBackupType()); ?></span>
+                <?php endif; ?>
                 <?php if (!empty($networkSitesCountLabel)) : ?>
                     <span class="wpstg-clone-label"><?php echo esc_html($networkSitesCountLabel); ?></span>
                 <?php endif; ?>
                 <?php echo $backup->isMultipartBackup ? '<span class="wpstg-clone-label">' . esc_html__('Multipart Backup', 'wp-staging') . '</span>' : ''; ?>
-                <?php if (version_compare($backupVersion, '2.0.0', '<')) : ?>
+                <?php if (!$isLocked && version_compare($backupVersion, '2.0.0', '<')) : ?>
                     <span class="wpstg-clone-label wpstg-clone-label--warning wpstg--tooltip">
                         <?php esc_html_e('V1', 'wp-staging'); ?>
                         <div class="wpstg--tooltiptext"><?php esc_html_e('This backup is generated on an old version of the plugin', 'wp-staging'); ?></div>
@@ -131,7 +136,7 @@ $wpstgRestorePageUrl = add_query_arg([
                     <?php endif; ?>
 
                     <div class="wpstg-px-2 wpstg-py-1.5 wpstg-text-[11px] wpstg-uppercase wpstg-tracking-wider wpstg-text-dim-foreground wpstg-font-medium"><?php esc_html_e('Manage Backup', 'wp-staging'); ?></div>
-                    <?php if (!$isLegacy && !$isCorrupt && !$requires64Bit && $isValidFileIndex) : ?>
+                    <?php if (!$isLegacy && !$isCorrupt && !$requires64Bit && $isValidFileIndex && !$isEncrypted) : ?>
                         <a href="javascript:void(0)" class="wpstg--backup--explore wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground"
                            data-filePath="<?php echo esc_attr($backup->relativePath); ?>"
                            data-name="<?php echo esc_attr($backupName); ?>"
@@ -178,7 +183,7 @@ $wpstgRestorePageUrl = add_query_arg([
                             <?php esc_html_e('Share Backup Link', 'wp-staging'); ?>
                         </a>
                     <?php endif; ?>
-                    <?php if (!$isLegacy && !$isCorrupt && !$requires64Bit) : ?>
+                    <?php if (!$isLegacy && !$isCorrupt && !$requires64Bit && !$isEncrypted) : ?>
                         <a href="javascript:void(0)" class="wpstg--backup--edit wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground"
                            data-md5="<?php echo esc_attr($backup->md5BaseName); ?>"
                            data-name="<?php echo esc_attr($backupName); ?>"
@@ -188,52 +193,56 @@ $wpstgRestorePageUrl = add_query_arg([
                             <?php esc_html_e('Edit Backup Name', 'wp-staging'); ?>
                         </a>
                     <?php endif; ?>
+                    <?php if (!$isLocked) : ?>
                     <a <?php echo esc_attr($downloadAttribute);?> href="<?php echo esc_url($logUrl ?: ''); ?>" class="wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground" title="<?php esc_attr_e('Download Log', 'wp-staging'); ?>">
                         <span class="wpstg-h-4 wpstg-w-4 wpstg-text-dim-foreground wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('file'); ?></span>
                         <?php esc_html_e('Download Log', 'wp-staging'); ?>
                     </a>
+                    <?php endif; ?>
 
-                    <div class="wpstg--mx-1 wpstg-my-1 wpstg-h-px wpstg-bg-dim"></div>
+                    <?php if (!$isEncrypted) : ?>
+                        <div class="wpstg--mx-1 wpstg-my-1 wpstg-h-px wpstg-bg-dim"></div>
 
-                    <div class="wpstg-px-2 wpstg-py-1.5 wpstg-text-[11px] wpstg-uppercase wpstg-tracking-wider wpstg-text-dim-foreground wpstg-font-medium">Pro</div>
-                    <?php if (!$isProVersion) :?>
-                        <a href="javascript:void(0)" class="wpstg-pro-clone-feature wpstg-clone-action wpstg-relative wpstg-flex wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none wpstg-opacity-60 wpstg-pointer-events-none"
-                           title="<?php echo esc_html__("Upload Backup to Cloud", "wp-staging"); ?>">
-                            <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('upload-cloud'); ?></span>
-                            <?php esc_html_e("Upload Backup to Cloud", "wp-staging"); ?>
-                            <span class="wpstg-ml-auto wpstg-text-[10px] wpstg-font-semibold wpstg-text-primary">(Pro)</span>
-                        </a>
-                    <?php else : ?>
-                        <?php if (!$isLegacy && !$isCorrupt) : ?>
-                            <a href="javascript:void(0)" class="wpstg--backup--remote-upload wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground"
-                               data-filePath="<?php echo esc_attr($backup->relativePath); ?>"
-                               title="<?php esc_attr_e('Upload to remote storage', 'wp-staging'); ?>">
-                                <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('upload-cloud'); ?></span>
-                                <?php esc_html_e('Upload Backup to Cloud', 'wp-staging'); ?>
-                            </a>
-                        <?php endif; ?>
-                    <?php endif;?>
-                    <?php if (!$isMultipartBackup) : ?>
-                        <?php if ($isProVersion) :?>
-                            <a href="<?php echo esc_url($wpstgRestorePageUrl); ?>" class="wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground"
-                               title="<?php esc_attr_e('Download restore tool', 'wp-staging'); ?>">
-                                <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('restore-tool'); ?></span>
-                                <?php esc_html_e('Download Restore Tool', 'wp-staging'); ?>
-                            </a>
-                        <?php else : ?>
+                        <div class="wpstg-px-2 wpstg-py-1.5 wpstg-text-[11px] wpstg-uppercase wpstg-tracking-wider wpstg-text-dim-foreground wpstg-font-medium">Pro</div>
+                        <?php if (!$isProVersion) :?>
                             <a href="javascript:void(0)" class="wpstg-pro-clone-feature wpstg-clone-action wpstg-relative wpstg-flex wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none wpstg-opacity-60 wpstg-pointer-events-none"
-                               title="<?php esc_attr_e('Download restore tool', 'wp-staging'); ?>">
-                                <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('restore-tool'); ?></span>
-                                <?php esc_html_e('Download Restore Tool', 'wp-staging'); ?>
+                               title="<?php echo esc_html__("Upload Backup to Cloud", "wp-staging"); ?>">
+                                <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('upload-cloud'); ?></span>
+                                <?php esc_html_e("Upload Backup to Cloud", "wp-staging"); ?>
                                 <span class="wpstg-ml-auto wpstg-text-[10px] wpstg-font-semibold wpstg-text-primary">(Pro)</span>
                             </a>
-                        <?php endif; ?>
-                    <?php endif;?>
+                        <?php else : ?>
+                            <?php if (!$isLegacy && !$isCorrupt) : ?>
+                                <a href="javascript:void(0)" class="wpstg--backup--remote-upload wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground"
+                                   data-filePath="<?php echo esc_attr($backup->relativePath); ?>"
+                                   title="<?php esc_attr_e('Upload to remote storage', 'wp-staging'); ?>">
+                                    <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('upload-cloud'); ?></span>
+                                    <?php esc_html_e('Upload Backup to Cloud', 'wp-staging'); ?>
+                                </a>
+                            <?php endif; ?>
+                        <?php endif;?>
+                        <?php if (!$isMultipartBackup) : ?>
+                            <?php if ($isProVersion) :?>
+                                <a href="<?php echo esc_url($wpstgRestorePageUrl); ?>" class="wpstg-clone-action wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none hover:wpstg-bg-accent hover:wpstg-text-accent-foreground"
+                                   title="<?php esc_attr_e('Download restore tool', 'wp-staging'); ?>">
+                                    <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('restore-tool'); ?></span>
+                                    <?php esc_html_e('Download Restore Tool', 'wp-staging'); ?>
+                                </a>
+                            <?php else : ?>
+                                <a href="javascript:void(0)" class="wpstg-pro-clone-feature wpstg-clone-action wpstg-relative wpstg-flex wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none wpstg-opacity-60 wpstg-pointer-events-none"
+                                   title="<?php esc_attr_e('Download restore tool', 'wp-staging'); ?>">
+                                    <span class="wpstg-h-4 wpstg-w-4 wpstg-text-primary wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('restore-tool'); ?></span>
+                                    <?php esc_html_e('Download Restore Tool', 'wp-staging'); ?>
+                                    <span class="wpstg-ml-auto wpstg-text-[10px] wpstg-font-semibold wpstg-text-primary">(Pro)</span>
+                                </a>
+                            <?php endif; ?>
+                        <?php endif;?>
+                    <?php endif; ?>
 
                     <div class="wpstg--mx-1 wpstg-my-1 wpstg-h-px wpstg-bg-dim"></div>
 
                     <a href="javascript:void(0)" class="wpstg-remove-clone wpstg-clone-action wpstg-delete-backup wpstg-relative wpstg-flex wpstg-cursor-pointer wpstg-select-none wpstg-items-center wpstg-gap-2.5 wpstg-rounded-sm wpstg-px-2 wpstg-py-1.5 wpstg-text-sm wpstg-outline-none wpstg-text-destructive hover:wpstg-bg-destructive/10 hover:wpstg-text-destructive"
-                       data-name="<?php echo esc_attr($backupName); ?>"
+                       data-name="<?php echo esc_attr($listedName); ?>"
                        data-md5="<?php echo esc_attr($backup->md5BaseName); ?>"
                        title="<?php esc_attr_e('Delete this backup. This action can not be undone!', 'wp-staging'); ?>">
                         <span class="wpstg-h-4 wpstg-w-4 wpstg-flex wpstg-items-center wpstg-justify-center wpstg-shrink-0"><?php $this->getAssets()->renderSvg('trash'); ?></span>
@@ -270,12 +279,16 @@ $wpstgRestorePageUrl = add_query_arg([
                     </div>
                 </li>
             <?php endif; ?>
+            <?php if ($isLocked) : ?>
+                <li class="wpstg-locked-backup"><?php esc_html_e('Contents, size and source site are hidden until you unlock it with its password.', 'wp-staging'); ?></li>
+            <?php else : ?>
             <li>
                 <strong><?php esc_html_e('Size: ', 'wp-staging'); ?></strong>
                 <?php echo $requires64Bit ? '<b class="wpstg--red"> 2GB+ </b>' : esc_html((string)size_format($size, 2));?>
 
             </li>
-            <?php if (!$isCorrupt) : ?>
+            <?php endif; ?>
+            <?php if (!$isCorrupt && !$isLocked) : ?>
                 <li class="single-backup-includes">
                     <strong><?php esc_html_e('Contains: ', 'wp-staging'); ?></strong>
                     <?php

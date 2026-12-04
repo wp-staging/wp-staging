@@ -386,7 +386,7 @@ class BackupRequirementsCheckTask extends BackupTask
 
     private function cleanupValidationDirs()
     {
-        $validationDir = $this->directory->getTmpDirectory();
+        $validationDir = $this->directory->getTmpDirectoryWithoutCreatingIt();
         $validationDir = untrailingslashit($validationDir);
         if (!is_dir($validationDir)) {
             $this->logger->info('Cleanup: Temporary directory not found. Skipping cleanup.');
@@ -396,14 +396,14 @@ class BackupRequirementsCheckTask extends BackupTask
         $validateDirRelativePath = str_replace($this->filesystem->normalizePath(ABSPATH, true), '', $this->filesystem->normalizePath($validationDir, true));
         $renameDirPath           = $validateDirRelativePath . '_old_' . date('Y-m-d_H-i-s');
         try {
-            if (!$this->filesystem->setRecursive(true)->delete($validationDir)) {
+            if (!$this->filesystem->setRecursive(true)->deleteProtectionFilesLast($validationDir)) {
                 $this->logger->warning(sprintf("Could not delete temporary validation directory '%s'.", $validateDirRelativePath));
                 $this->logger->warning(sprintf("Renaming '%s' to '%s'.", $validateDirRelativePath, $renameDirPath));
                 $this->renameTmpDirectory($validationDir);
                 $this->logger->warning(sprintf("Please delete the '%s' folder manually.", $renameDirPath));
                 return;
             }
-        } catch (RuntimeException $ex) {
+        } catch (\Exception $ex) {
             $this->logger->warning(sprintf("Could not delete temporary validation directory '%s'.", $validateDirRelativePath));
             $this->logger->warning(sprintf("Renaming '%s' to '%s'.", $validateDirRelativePath, $renameDirPath));
             $this->renameTmpDirectory($validationDir);

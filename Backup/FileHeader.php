@@ -64,6 +64,12 @@ class FileHeader implements IndexLineInterface
     const CRC32_CHECKSUM_ALGO = 'crc32b';
 
  
+    const SEALED_HEADER_PREFIX = 'wpstgsh1';
+
+ 
+    const SEALED_HEADER_RECORD_OVERHEAD = 48;
+
+ 
     private $startSignature;
 
  
@@ -633,6 +639,22 @@ class FileHeader implements IndexLineInterface
             $this->attributes &= ~FileHeaderAttribute::ENCRYPTED;
     }
 
+    public function getIsHeaderSealed(): bool
+    {
+        return ($this->attributes & FileHeaderAttribute::SEALED_HEADER) !== 0;
+    }
+
+
+
+
+
+    public function setIsHeaderSealed(bool $isHeaderSealed)
+    {
+        $isHeaderSealed ?
+            $this->attributes |= FileHeaderAttribute::SEALED_HEADER :
+            $this->attributes &= ~FileHeaderAttribute::SEALED_HEADER;
+    }
+
 
 
 
@@ -833,7 +855,12 @@ class FileHeader implements IndexLineInterface
 
     public function getContentStartOffset(): int
     {
-        return $this->startOffset + self::FILE_HEADER_FIXED_SIZE + $this->getDynamicHeaderLength() + 1;
+        $headerLength = self::FILE_HEADER_FIXED_SIZE + $this->getDynamicHeaderLength();
+        if ($this->getIsHeaderSealed()) {
+            $headerLength = strlen(self::SEALED_HEADER_PREFIX) + 4 * (int)ceil(($headerLength + self::SEALED_HEADER_RECORD_OVERHEAD) / 3);
+        }
+
+        return $this->startOffset + $headerLength + 1;
     }
 
 

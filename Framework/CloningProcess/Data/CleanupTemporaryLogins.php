@@ -2,6 +2,13 @@
 
 namespace WPStaging\Framework\CloningProcess\Data;
 
+use WPStaging\Backend\Modules\Jobs\Exceptions\FatalException;
+use WPStaging\Core\WPStaging;
+use WPStaging\Framework\Database\SuperAdminList;
+
+
+
+
 class CleanupTemporaryLogins extends DBCloningService
 {
 
@@ -9,6 +16,12 @@ class CleanupTemporaryLogins extends DBCloningService
 
     protected function internalExecute()
     {
+        $loginLinkPrefix = 'wpstgtmpuser'; 
+        $siteMetaTable   = $this->dto->getPrefix() . 'sitemeta';
+        if (!WPStaging::make(SuperAdminList::class)->removeUserNamesStartingWith($this->dto->getStagingDb(), $siteMetaTable, [$loginLinkPrefix])) {
+            throw new FatalException("Failed to remove temporary users from the Super Admins in {$siteMetaTable} {$this->dto->getStagingDb()->last_error}.");
+        }
+
         $usersTable    = $this->dto->getPrefix() . 'users';
         $usermetaTable = $this->dto->getPrefix() . 'usermeta';
 
@@ -17,7 +30,6 @@ class CleanupTemporaryLogins extends DBCloningService
             return true;
         }
 
-        $loginLinkPrefix = 'wpstgtmpuser'; 
         $prepare = $this->dto->getStagingDb()->prepare(
             "DELETE t1, t2 FROM {$usersTable} as t1 LEFT JOIN {$usermetaTable} as t2 ON t1.ID = t2.user_id WHERE t1.user_login LIKE %s",
             $loginLinkPrefix . '%'

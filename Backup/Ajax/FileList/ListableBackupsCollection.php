@@ -128,7 +128,27 @@ class ListableBackupsCollection
             return $this->createCorruptBackup($file, $md5Basename, $downloadUrl, $relativePath);
         }
 
+        if ($backupMetadata->isLocked()) {
+            return $this->createLockedBackup($file, $backupMetadata, $md5Basename, $downloadUrl, $relativePath);
+        }
+
         return $this->populateListableBackup($file, $backupMetadata, $downloadUrl, $relativePath, $md5Basename);
+    }
+
+    private function createLockedBackup(SplFileInfo $file, BackupMetadata $backupMetadata, string $md5Basename, string $downloadUrl, string $relativePath): ListableBackup
+    {
+        $listableBackup                           = $this->createCorruptBackup($file, $md5Basename, $downloadUrl, $relativePath);
+        $listableBackup->isCorrupt                = false;
+        $listableBackup->isLocked                 = true;
+        $listableBackup->isEncrypted              = true;
+        $listableBackup->isZlibCompressed         = (bool)$backupMetadata->getIsZlibCompressed();
+        $listableBackup->generatedOnBackupVersion = $backupMetadata->getBackupVersion();
+        $listableBackup->isValidFileIndex         = true;
+        $listableBackup->isValidMultipartBackup   = true;
+        $listableBackup->isMultipartBackup        = $this->isBackupPart($file->getFilename());
+        $listableBackup->existingBackupParts      = $listableBackup->isMultipartBackup ? $this->backupsFinder->findEveryPartNameOfLockedBackup($file) : [];
+
+        return $listableBackup;
     }
 
     private function createCorruptBackup(SplFileInfo $file, string $md5Basename, string $downloadUrl, string $relativePath): ListableBackup

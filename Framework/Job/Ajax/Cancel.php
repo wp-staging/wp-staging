@@ -32,6 +32,8 @@ class Cancel extends AbstractTemplateComponent
             return;
         }
 
+        WPStaging::make(JobTransientCache::class)->refuseRequestUnlessOwner();
+
         try {
             $this->processLock->lockProcess();
         } catch (ProcessLockedException $e) {

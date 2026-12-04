@@ -2,6 +2,8 @@
 
 namespace WPStaging\Staging\Tasks\StagingSite\FileAdjustment;
 
+use WPStaging\Core\WPStaging;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Job\Dto\TaskResponseDto;
 use WPStaging\Framework\Traits\WithUnfinishedCloneWpConfigGuard;
 use WPStaging\Staging\Tasks\FileAdjustmentTask;
@@ -36,6 +38,7 @@ class VerifyWpConfigTask extends FileAdjustmentTask
     {
         $this->logger->info('Verifying wp-config.php file for staging site...');
         $destination = trailingslashit($this->jobDataDto->getStagingSitePath()) . 'wp-config.php';
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($destination);
  
         if ($this->isValidWpConfig($destination)) {
             $this->logger->info('wp-config.php file exists in staging site.');

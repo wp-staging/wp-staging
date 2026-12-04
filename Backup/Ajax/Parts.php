@@ -4,13 +4,17 @@
 
 namespace WPStaging\Backup\Ajax;
 
+use SplFileInfo;
 use WPStaging\Backup\Entity\BackupMetadata;
+use WPStaging\Backup\Entity\MultipartMetadata;
 use WPStaging\Backup\Exceptions\BackupRuntimeException;
 use WPStaging\Backup\Security\BackupDirectoryProtectionService;
+use WPStaging\Backup\Service\BackupsFinder;
 use WPStaging\Backup\Transfer\TransferSessionService;
 use WPStaging\Backup\Utils\BackupPathResolver;
 use WPStaging\Framework\Component\AbstractTemplateComponent;
 use WPStaging\Framework\Facades\Sanitize;
+use WPStaging\Framework\Filesystem\PartIdentifier;
 use WPStaging\Framework\TemplateEngine\TemplateEngine;
 use WPStaging\Framework\Utils\Urls;
 
@@ -38,13 +42,19 @@ class Parts extends AbstractTemplateComponent
 
     private $protectionService;
 
-    public function __construct(TemplateEngine $templateEngine, BackupPathResolver $backupPathResolver, TransferSessionService $transferSessionService, Urls $urls, BackupDirectoryProtectionService $protectionService)
+
+
+
+    private $backupsFinder;
+
+    public function __construct(TemplateEngine $templateEngine, BackupPathResolver $backupPathResolver, TransferSessionService $transferSessionService, Urls $urls, BackupDirectoryProtectionService $protectionService, BackupsFinder $backupsFinder)
     {
         parent::__construct($templateEngine);
         $this->backupPathResolver     = $backupPathResolver;
         $this->transferSessionService = $transferSessionService;
         $this->urls                   = $urls;
         $this->protectionService      = $protectionService;
+        $this->backupsFinder          = $backupsFinder;
     }
 
 
@@ -86,7 +96,7 @@ class Parts extends AbstractTemplateComponent
             ]);
         }
 
-        $metadata       = $info->getMultipartMetadata();
+        $metadata       = $info->isLocked() ? $this->collectPartsOfLockedBackup($file) : $info->getMultipartMetadata();
         $backupFilename = wp_basename($file);
 
         $parts = array_merge(
@@ -105,6 +115,34 @@ class Parts extends AbstractTemplateComponent
             'isPermanentBackupUrlOffered' => $this->protectionService->isPermanentBackupUrlOffered(),
         ]);
         wp_send_json($result);
+    }
+
+
+
+
+
+
+
+    private function collectPartsOfLockedBackup(string $file): MultipartMetadata
+    {
+        $categories = [
+            PartIdentifier::DATABASE_PART_IDENTIFIER         => 'databaseParts',
+            PartIdentifier::UPLOAD_PART_IDENTIFIER           => 'uploadsParts',
+            PartIdentifier::THEME_PART_IDENTIFIER            => 'themesParts',
+            PartIdentifier::PLUGIN_PART_IDENTIFIER           => 'pluginsParts',
+            PartIdentifier::MU_PLUGIN_PART_IDENTIFIER        => 'muPluginsParts',
+            PartIdentifier::OTHER_WP_CONTENT_PART_IDENTIFIER => 'othersParts',
+            PartIdentifier::OTHER_WP_ROOT_PART_IDENTIFIER    => 'otherWpRootParts',
+        ];
+
+        $partNamesByCategory = [];
+        foreach ($this->backupsFinder->findEveryPartNameOfLockedBackup(new SplFileInfo($file)) as $partName) {
+            if (preg_match('#\.([a-z]+)\.\d+\.wpstg$#', $partName, $match) === 1 && isset($categories[$match[1]])) {
+                $partNamesByCategory[$categories[$match[1]]][] = $partName;
+            }
+        }
+
+        return (new MultipartMetadata())->hydrate($partNamesByCategory);
     }
 
 

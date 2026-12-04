@@ -59,7 +59,7 @@ class CleanupValidationFilesTask extends BackupTask
 
     public function execute()
     {
-        $validationDir = $this->directory->getTmpDirectory();
+        $validationDir = $this->directory->getTmpDirectoryWithoutCreatingIt();
 
         $validationDir = untrailingslashit($validationDir);
 
@@ -76,7 +76,7 @@ class CleanupValidationFilesTask extends BackupTask
                 ->setShouldStop(function () {
                     return $this->isThreshold();
                 })
-                ->delete($validationDir);
+                ->deleteProtectionFilesLast($validationDir);
         } catch (Throwable $e) {
             $this->logger->warning(sprintf(
                 '%s: Could not cleanup path "%s". May be a permission issue?',

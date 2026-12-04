@@ -224,9 +224,9 @@ class Queue
         $result = $this->database->query($query);
 
         if ($result === false) {
-            $error = (string)$this->database->error();
+            $error = $this->getDatabaseErrorCause((string)$this->database->error());
             debug_log('Queue enqueueAction Error: ' . $error);
-            throw new QueueException('Background processing action could not be queued: ' . $this->getDatabaseErrorCause($error));
+            throw new QueueException('Background processing action could not be queued: ' . $error);
         }
 
         $id = $this->database->insertId();
@@ -504,12 +504,7 @@ class Queue
             $result = $this->database->query($query);
 
             if ($result === false) {
-                \WPStaging\functions\debug_log(json_encode([
-                    'root'  => 'Error while trying to fetch Actions information.',
-                    'class' => get_class($this),
-                    'query' => $query,
-                    'error' => $this->database->error(),
-                ]));
+                $this->logDatabaseError('Error while trying to fetch Actions information.');
 
  
                 return;
@@ -677,15 +672,8 @@ class Queue
         $countResult = $this->database->query($countQuery);
 
         if ($countResult === false) {
-            $error = $this->database->error();
-
-            if (!empty($error)) {
-                \WPStaging\functions\debug_log(json_encode([
-                    'root'  => 'Error while trying to count Actions.',
-                    'class' => get_class($this),
-                    'query' => $countQuery,
-                    'error' => $error,
-                ]));
+            if (!empty($this->database->error())) {
+                $this->logDatabaseError('Error while trying to count Actions.');
             }
 
  
@@ -785,12 +773,7 @@ class Queue
         }
 
         if (!$updated) {
-            \WPStaging\functions\debug_log(json_encode([
-                'root'  => 'Error while trying to update Action status.',
-                'class' => get_class($this),
-                'query' => $statusUpdateQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to update Action status.');
 
             return false;
         }
@@ -999,12 +982,7 @@ class Queue
         $markResult = $this->database->query($markQuery);
 
         if ($markResult === false) {
-            \WPStaging\functions\debug_log(json_encode([
-                'root'  => 'Error while trying to mark dangling Actions.',
-                'class' => get_class($this),
-                'query' => $markQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to mark dangling Actions.');
 
             return 0;
         }
@@ -1104,12 +1082,7 @@ class Queue
         $cancelResult = $this->database->query($cancelQuery);
 
         if ($cancelResult === false) {
-            \WPStaging\functions\debug_log(json_encode([
-                'root'  => 'Error while trying to cancel Actions.',
-                'class' => get_class($this),
-                'query' => $cancelQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to cancel Actions.');
 
             return 0;
         }
@@ -1192,12 +1165,7 @@ class Queue
         }
 
         if ($updated === false) {
-            \WPStaging\functions\debug_log(json_encode([
-                'root'  => 'Error while trying to update Action field.',
-                'class' => get_class($this),
-                'query' => $statusUpdateQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to update Action field.');
 
             return false;
         }
@@ -1295,12 +1263,7 @@ class Queue
         $cleanupResult = $this->database->query($cleanupQuery);
 
         if ($cleanupResult === false) {
-            \WPStaging\functions\debug_log(json_encode([
-                'root'  => 'Error while trying to cleanup Actions.',
-                'class' => get_class($this),
-                'query' => $cleanupQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to cleanup Actions.');
 
             return 0;
         }
@@ -1338,12 +1301,7 @@ class Queue
         $countResult = $this->database->query($countQuery);
 
         if ($countResult === false) {
-            debug_log(json_encode([
-                'root'  => 'Error while trying to count Actions for the scheduleId: "' . $scheduleId . '".',
-                'class' => get_class($this),
-                'query' => $countQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to count Actions for the scheduleId: "' . $scheduleId . '".');
 
             return false;
         }
@@ -1377,12 +1335,7 @@ class Queue
         $this->finishBenchmark('cleanupActionsByScheduleId clean up query . ' . $cleanupQuery);
 
         if ($cleanupResult === false) {
-            debug_log(json_encode([
-                'root'  => 'Error while trying to cleanup Actions for the scheduleId: "' . $scheduleId . '".',
-                'class' => get_class($this),
-                'query' => $cleanupQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to cleanup Actions for the scheduleId: "' . $scheduleId . '".');
 
             return false;
         }
@@ -1415,12 +1368,7 @@ class Queue
         $cleanupResult = $this->database->query($cleanupQuery);
 
         if ($cleanupResult === false) {
-            \WPStaging\functions\debug_log(json_encode([
-                'root'  => 'Error while trying to cleanup Actions.',
-                'class' => get_class($this),
-                'query' => $cleanupQuery,
-                'error' => $this->database->error(),
-            ]));
+            $this->logDatabaseError('Error while trying to cleanup Actions.');
 
             return false;
         }
@@ -1479,13 +1427,7 @@ class Queue
         $result = $this->database->query($query);
 
         if ($result === false) {
-            error_log(json_encode([
-                'root'  => 'Error while trying to fetch latest updated Action.',
-                'class' => get_class($this),
-                'query' => $query,
-                'error' => $this->database->error(),
-                'jobId' => $jobId,
-            ]));
+            $this->logDatabaseError('Error while trying to fetch latest updated Action for the jobId: "' . $jobId . '".');
 
  
             return null;
@@ -1661,11 +1603,21 @@ class Queue
  
     private function getDatabaseErrorCause(string $error): string
     {
-        if (empty($this->database->isSQLite)) {
+        if ($error === '' || empty($this->database->isSQLite)) {
             return $error;
         }
 
         return preg_match('/class="error_message"[^>]*>.*?Error message was:(.*?)<\/div>/s', $error, $matches) ? trim(strip_tags($matches[1])) : 'unknown SQLite error.';
+    }
+
+ 
+    private function logDatabaseError(string $failedQueryDescription)
+    {
+        debug_log(json_encode([
+            'root'  => $failedQueryDescription,
+            'class' => get_class($this),
+            'error' => $this->getDatabaseErrorCause((string)$this->database->error()),
+        ]));
     }
 
 

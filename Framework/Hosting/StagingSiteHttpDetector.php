@@ -2,9 +2,9 @@
 
 namespace WPStaging\Framework\Hosting;
 
-use WPStaging\Backend\Modules\Jobs\Job;
 use WPStaging\Core\WPStaging;
-use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Backend\Modules\Jobs\Job;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Job\JobTransientCache;
 use WPStaging\Framework\Network\SsrfProtection;
 use WPStaging\Framework\Utils\Cache\Cache;
@@ -243,7 +243,7 @@ class StagingSiteHttpDetector
             return false;
         }
 
-        Filesystem::dropCachedCopyOfFile($filePath);
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($filePath);
         clearstatcache(true, $filePath);
         $modifiedAt = filemtime($filePath);
         if ($modifiedAt === false || (time() - $modifiedAt) >= JobTransientCache::JOB_TRANSIENT_EXPIRY) {

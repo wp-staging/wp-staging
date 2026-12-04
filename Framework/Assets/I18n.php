@@ -59,11 +59,12 @@ class I18n
             'something_went_wrong'                                => esc_html__('Something went wrong', 'wp-staging'),
             'job_status_checks_stopped'                           => esc_html__('Status checks have stopped. The job keeps running and still reports its progress.', 'wp-staging'),
             /* translators: 1: the step title shown in the progress window, 2: how far that step got, for example 45%, 3: the PHP memory limit, for example 128M. */
-            'job_request_failed'                                  => esc_html__('The server stopped answering this job, during "%1$s" (%2$s done), with a PHP memory limit of %3$s. A PHP fatal error, a time limit or a firewall on the server can cause this. Please contact WP STAGING support if you need help.', 'wp-staging'),
+            'job_request_failed'                                  => esc_html__('The server stopped this job during "%1$s" (%2$s done), with a PHP memory limit of %3$s.', 'wp-staging'),
             /* translators: 1: the step title shown in the progress window, 2: how far that step got, for example 45%. */
-            'job_request_failed_without_limit'                    => esc_html__('The server stopped answering this job, during "%1$s" (%2$s done), with no PHP memory limit in place. A PHP fatal error, a time limit or a firewall on the server can cause this. Please contact WP STAGING support if you need help.', 'wp-staging'),
-            'job_request_failed_before_progress'                  => esc_html__('The server stopped answering this job before its first step finished. A PHP fatal error, a time limit or a firewall on the server can cause this. Please contact WP STAGING support if you need help.', 'wp-staging'),
-            'job_request_security_check'                          => esc_html__('A security check on the server stopped this job: the server answered with a browser verification page instead of letting the request through. Ask your hosting provider to allow WP STAGING requests to wp-admin/admin-ajax.php, then try again.', 'wp-staging'),
+            'job_request_failed_without_limit'                    => esc_html__('The server stopped this job during "%1$s" (%2$s done), with no PHP memory limit.', 'wp-staging'),
+            'job_request_failed_before_progress'                  => esc_html__('The server stopped this job before its first step finished.', 'wp-staging'),
+            'job_request_security_check_title'                    => esc_html__('Blocked by a server security check', 'wp-staging'),
+            'job_request_security_check'                          => esc_html__('A server security check blocked this job; ask your host to allow WP STAGING requests to wp-admin/admin-ajax.php.', 'wp-staging'),
             /* translators: 1: the request that failed with its HTTP status, for example wpstg--backup--process (503), 2: what the server answered instead. */
             'job_process_request_failed'                          => esc_html__('Request %1$s failed. %2$s', 'wp-staging'),
             /* translators: {duration} is replaced with the time left before the download link stops working, for example 45 mins. */
@@ -536,6 +537,11 @@ class I18n
                 'summary_show_more_template'            => esc_html__('Show %d %s', 'wp-staging'),
                 'summary_show_less_label'               => esc_html__('Show less', 'wp-staging'),
                 'summary_name_auto_label'               => esc_html__('Auto', 'wp-staging'),
+                'security_check_background_hint'        => esc_html__('A backup in background may get past this security check.', 'wp-staging'),
+                'security_check_background_tooltip'     => esc_html__('This window sends a request for every step, and the security check stopped them. In background the server runs the steps itself. It does not get past every firewall or server limit.', 'wp-staging'),
+                'security_check_retry_in_background'    => esc_html__('Try a new backup in background', 'wp-staging'),
+                'security_check_state_unknown'          => esc_html__('Reload this page and, once no backup is running, start a new one in background.', 'wp-staging'),
+                'security_check_state_unknown_tooltip'  => esc_html__('WP STAGING could not confirm that the stopped backup has ended.', 'wp-staging'),
             ],
             'backup_delete'                                       => [
                 'delete_html'  => esc_html__('Do you want to delete the backup', 'wp-staging'),
@@ -665,7 +671,6 @@ class I18n
                 'event_listener_confirm_cancel_upload_confirm' => esc_html__('Do you want to abort the upload?', 'wp-staging'),
                 'handle_error_modal'                           => sprintf(esc_html__('We could not upload the backup file, please try uploading it directly using FTP to the folder %s. Please also make sure you have enough free disk space on the server.', 'wp-staging'), $backupsFolder),
                 'upload_error'                                 => sprintf(esc_html__('The backup file could not be uploaded. The server blocked the request. Please try uploading the file directly using FTP to the folder %s.', 'wp-staging'), $backupsFolder),
-                'error_code'                                   => esc_html__('Error Code:', 'wp-staging'),
                 'upload_error_429'                             => esc_html__('The server is rate limiting backup uploads. Wait a few minutes and try again. If this continues, ask your hosting provider to check server or firewall rate limits.', 'wp-staging'),
                 'upload_error_429_small_chunks'                => esc_html__('Your server is using small upload chunks. Check upload_max_filesize and post_max_size: if either is below 16MB, ask your hosting provider to increase it to at least 16MB to allow larger upload chunks.', 'wp-staging'),
             ],
@@ -744,6 +749,12 @@ class I18n
             'remote_sync_push_confirm_checkbox'                   => esc_html__('I understand this will overwrite data on the remote site.', 'wp-staging'),
             'remote_sync_pull_summary_direction'                  => esc_html__('Pull from remote', 'wp-staging'),
             'remote_sync_push_summary_direction'                  => esc_html__('Push to remote', 'wp-staging'),
+            /* translators: %s: comma-separated plugin, theme or table names. */
+            'remote_sync_selection_missing_items'                 => esc_html__('Not on this site: %s', 'wp-staging'),
+            /* translators: 1: number of chosen plugins, themes or tables, 2: number this site has. */
+            'remote_sync_selection_count'                         => esc_html__('(%1$s of %2$s)', 'wp-staging'),
+            /* translators: 1: number of ticked plugins, themes or tables, 2: number this site has. */
+            'remote_sync_selection_selected_count'                => esc_html__('%1$s of %2$s selected', 'wp-staging'),
             'remote_sync_profile_not_saved'                       => esc_html__('Not saved', 'wp-staging'),
             'remote_sync_profile_saved'                           => esc_html__('Saved profile', 'wp-staging'),
             'remote_sync_profile_will_be_saved'                   => esc_html__('Will be saved', 'wp-staging'),
@@ -817,6 +828,8 @@ class I18n
             'playVideo'                                           => esc_html__('Play video', 'wp-staging'),
             'demo'                                                => esc_html__('Demo', 'wp-staging'),
             'viewFullChangelog'                                   => esc_html__('View full changelog', 'wp-staging'),
+            'viewDetails'                                         => esc_html__('View Details', 'wp-staging'),
+            'hideDetails'                                         => esc_html__('Hide Details', 'wp-staging'),
             'planIncludesRemoteSyncReady'                         => esc_html__('Your plan includes Remote Sync. Use it right away.', 'wp-staging'),
             'startRemoteSync'                                     => esc_html__('Start Remote Sync', 'wp-staging'),
             'remoteSyncAvailableIn'                               => esc_html__('Remote Sync is available in Developer and Agency plans.', 'wp-staging'),

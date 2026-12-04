@@ -174,6 +174,38 @@ class BackupsFinder extends AbstractBackupsFinder
 
 
 
+
+    public function findPartNamesOfLockedBackup(SplFileInfo $backup): array
+    {
+        $id = $this->extractBackupIdFromFilename($backup->getFilename());
+        $partNames = [];
+        foreach ((array)glob(trailingslashit($backup->getPath()) . '*' . $id . '.*') as $path) {
+            $name = basename($path);
+            if ($name !== $backup->getFilename() && $this->isBackupPart($name) && $this->extractBackupIdFromFilename($name) === $id) {
+                $partNames[] = $name;
+            }
+        }
+
+        return $partNames;
+    }
+
+
+
+
+
+    public function findEveryPartNameOfLockedBackup(SplFileInfo $backup): array
+    {
+        $partNames = array_merge([$backup->getFilename()], $this->findPartNamesOfLockedBackup($backup));
+        sort($partNames, SORT_NATURAL);
+
+        return $partNames;
+    }
+
+
+
+
+
+
     public function findBackupByScheduleId(string $scheduleId): array
     {
         $backups = array_filter($this->findBackups(), function ($splFileInfo) use ($scheduleId) {

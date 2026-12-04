@@ -522,6 +522,7 @@ class Uninstall
         return [
             'wpstg_current_job',
             'wpstg_last_job_outcome',
+            'wpstg_cancelled_push_secret',
             'wpstg_deactivation_reason',
             'wpstg_rest_url',
             'wpstg_is_wordpress_rest_url_reachable',

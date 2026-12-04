@@ -4,6 +4,8 @@ namespace WPStaging\Backup\Ajax;
 
 use Exception;
 use WPStaging\Backup\Entity\BackupMetadata;
+use WPStaging\Backup\Service\Encryption\BackupKeyRing;
+use WPStaging\Backup\Service\Encryption\EncryptedBackupNotices;
 use WPStaging\Backup\Service\RestoreExcludedSizeCalculator;
 use WPStaging\Backup\Task\RestoreTask;
 use WPStaging\Backup\Task\Tasks\JobRestore\CleanExistingMediaTask;
@@ -11,7 +13,9 @@ use WPStaging\Backup\Task\Tasks\JobRestore\RestoreMuPluginsTask;
 use WPStaging\Backup\Task\Tasks\JobRestore\RestoreOtherFilesInWpContentTask;
 use WPStaging\Backup\Task\Tasks\JobRestore\RestorePluginsTask;
 use WPStaging\Backup\Task\Tasks\JobRestore\RestoreThemesTask;
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Component\AbstractTemplateComponent;
+use WPStaging\Framework\Facades\Sanitize;
 use WPStaging\Framework\TemplateEngine\TemplateEngine;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Filesystem\PartIdentifier;
@@ -54,7 +58,7 @@ class FileInfo extends AbstractTemplateComponent
         }
 
         try {
-            $info = (new BackupMetadata())->hydrateByFilePath($file);
+            $info = $this->hydrateMetadataOrSendUnlockStep($file);
         } catch (Exception $e) {
             wp_send_json([
                 'error'   => true,
@@ -101,6 +105,34 @@ class FileInfo extends AbstractTemplateComponent
         );
 
         wp_send_json($result);
+    }
+
+
+
+
+
+
+
+    private function hydrateMetadataOrSendUnlockStep(string $file): BackupMetadata
+    {
+        $info = (new BackupMetadata())->hydrateByFilePath($file);
+        if ($info->isEncryptedWithReadableMetadata()) {
+            throw new \UnexpectedValueException(EncryptedBackupNotices::getReadableMetadataLayoutMessage());
+        }
+
+        if (!$info->isLocked()) {
+            return $info;
+        }
+
+        $password = Sanitize::sanitizePassword($_POST['encryptionPassword'] ?? '');
+        if (!WPStaging::make(BackupKeyRing::class)->unlock($info, $password)) {
+            wp_send_json($this->templateEngine->render('backup/modal/unlock-restore.php', [
+                'maskedBackupFileName' => (new Strings())->maskBackupFilename($file),
+                'isPasswordWrong'      => $password !== '',
+            ]));
+        }
+
+        return (new BackupMetadata())->hydrateByFilePath($file);
     }
 
     protected function isBackupPartExcluded(string $partName): bool

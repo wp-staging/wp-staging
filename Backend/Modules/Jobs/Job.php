@@ -218,10 +218,7 @@ abstract class Job implements ShutdownableInterface
     protected function setupCacheFiles()
     {
  
-        $this->cloneOptionCache = WPStaging::make(Cache::class);
-        $this->cloneOptionCache->setLifetime(-1); 
-        $this->cloneOptionCache->setPath(WPStaging::getContentDir());
-        $this->cloneOptionCache->setFileName(self::CLONE_OPTIONS_KEY);
+        $this->cloneOptionCache = WPStaging::make(JobTransientCache::class)->getCloneOptionsCache();
 
  
         $this->filesIndexCache = WPStaging::make(Cache::class);
@@ -550,9 +547,13 @@ abstract class Job implements ShutdownableInterface
 
 
 
-    public function returnException($message = '')
+
+    public function returnException($message = '', bool $isFailureOfCurrentRun = true)
     {
-        $this->announceLegacyJobStopped(JobTransientCache::STATUS_FAILED, $message);
+        if ($isFailureOfCurrentRun) {
+            $this->releaseOwnerOfFailedRun();
+            $this->announceLegacyJobStopped(JobTransientCache::STATUS_FAILED, $message);
+        }
 
         wp_die(
             json_encode(
@@ -564,6 +565,15 @@ abstract class Job implements ShutdownableInterface
                 ]
             )
         );
+    }
+
+ 
+    protected function releaseOwnerOfFailedRun()
+    {
+        if (!empty($this->options->owner) && WPStaging::make(JobTransientCache::class)->getRefusalUnlessRequestOwns((array)$this->options->owner) === '') {
+            unset($this->options->owner);
+            $this->saveOptions();
+        }
     }
 
 

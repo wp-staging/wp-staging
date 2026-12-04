@@ -17,7 +17,8 @@ use WPStaging\Framework\Job\JobTransientCache;
 use WPStaging\Framework\Job\ProcessLock;
 use WPStaging\Framework\Job\Traits\WithTmpDatabasePrefix;
 use WPStaging\Framework\Security\Auth;
-use WPStaging\Backup\Service\Encryption\BackupEncryptionService;
+use WPStaging\Backup\Service\Encryption\BackupKeyRing;
+use WPStaging\Backup\Service\Encryption\EncryptedBackupNotices;
 
 class PrepareRestore extends PrepareJob
 {
@@ -121,21 +122,24 @@ class PrepareRestore extends PrepareJob
             return;
         }
 
+        if ($metadata->isEncryptedWithReadableMetadata()) {
+            throw new \UnexpectedValueException(EncryptedBackupNotices::getReadableMetadataLayoutMessage());
+        }
+
         if ($data['encryptionPassword'] === '') {
             throw new \UnexpectedValueException(__('Please enter the password for this encrypted backup.', 'wp-staging'));
         }
 
-        $salt = base64_decode($metadata->getEncryptionSalt(), true);
-        if ($salt === false || $metadata->getEncryptionVerificationToken() === '') {
+        if (base64_decode($metadata->getEncryptionSalt(), true) === false || $metadata->getEncryptionVerificationToken() === '') {
             throw new \UnexpectedValueException(__('This encrypted backup is missing password verification metadata.', 'wp-staging'));
         }
 
- 
-        $encryptionService = WPStaging::make(BackupEncryptionService::class);
-        list($encKey, $macKey) = $encryptionService->deriveKeys($data['encryptionPassword'], $salt);
-        if (!$encryptionService->verifyKey($encKey, $metadata->getEncryptionVerificationToken())) {
+        $keys = WPStaging::make(BackupKeyRing::class)->deriveKeysForPassword($metadata, $data['encryptionPassword']);
+        if ($keys === null) {
             throw new \UnexpectedValueException(__('The backup encryption password is incorrect.', 'wp-staging'));
         }
+
+        list($encKey, $macKey) = $keys;
 
         $data['decryptionKey']      = base64_encode($encKey);
         $data['hmacKey']            = base64_encode($macKey);
@@ -174,6 +178,7 @@ class PrepareRestore extends PrepareJob
 
         if (!$this->jobDataDto->getIsSyncRequest()) {
             $this->jobRestore->getTransientCache()->startJob($this->jobDataDto->getId(), esc_html__('Restore in Progress', 'wp-staging'), JobTransientCache::JOB_TYPE_RESTORE, $this->queueId, basename($this->jobDataDto->getFile()));
+            $this->jobRestore->getTransientCache()->claimForCurrentUser();
         }
 
         return $sanitizedData;

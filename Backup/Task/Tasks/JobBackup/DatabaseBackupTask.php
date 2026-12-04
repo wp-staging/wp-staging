@@ -73,7 +73,7 @@ class DatabaseBackupTask extends BackupTask
     {
         $this->setupDatabaseFilePathName();
 
-        $tablesToExclude = self::TABLES_EXCLUDED_FROM_BACKUP;
+        $tablesToExclude = array_merge(self::TABLES_EXCLUDED_FROM_BACKUP, $this->jobDataDto->getExcludedTables());
 
  
         if (is_multisite() && $this->jobDataDto->getIsNetworkSiteBackup() && is_main_site($this->jobDataDto->getSubsiteBlogId())) {
@@ -429,7 +429,7 @@ class DatabaseBackupTask extends BackupTask
 
         return sprintf(
             '%s_%s_%s.%s.%s.%s',
-            parse_url(get_home_url())['host'],
+            $this->jobDataDto->getBackupFileNamePrefix(),
             current_time('Ymd-His'),
             $this->jobDataDto->getIsSyncRequest() ? $this->getJobId() : $this->jobDataDto->getPrivateFileId(),
             rtrim($wpdb->base_prefix, '_-'),

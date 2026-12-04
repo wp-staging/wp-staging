@@ -4,14 +4,15 @@ namespace WPStaging\Backend\Modules\Jobs;
 
 use Exception;
 use RuntimeException;
+use WPStaging\Core\WPStaging;
 use WPStaging\Backend\Modules\Jobs\Cleaners\WpContentCleaner;
 use WPStaging\Framework\Job\Exception\DiskNotWritableException;
 use WPStaging\Core\Utils\Logger;
-use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Exceptions\WPStagingException;
 use WPStaging\Framework\Filesystem\FileObject;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\FilesystemExceptions;
 use WPStaging\Framework\Filesystem\PathChecker;
 use WPStaging\Framework\Filesystem\PathIdentifier;
@@ -110,6 +111,7 @@ class Files extends JobExecutable
 
         $filePath = $this->getFilesIndexCacheFilePath();
 
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($filePath);
         if (is_file($filePath)) {
             $this->file = new FileObject($filePath, 'r');
         } elseif ($this->options->totalFiles !== 0) {

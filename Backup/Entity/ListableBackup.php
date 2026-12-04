@@ -109,6 +109,9 @@ class ListableBackup
     public $isCorrupt = false;
 
  
+    public $isLocked = false;
+
+ 
     public $isMultipartBackup = false;
 
  

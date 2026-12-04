@@ -202,6 +202,7 @@ class ExtractFilesTask extends RestoreTask implements ExtractorTaskInterface
  
         $encryptionService = WPStaging::make(BackupEncryptionService::class);
         $this->extractorService->configureEncryption($encryptionService, $decryptionKey, $hmacKey);
+        $this->extractorService->setIsSkippingDamagedEncryptedFiles(defined(BackupEncryptionService::CONSTANT_SKIP_DAMAGED_ENCRYPTED_FILES) && constant(BackupEncryptionService::CONSTANT_SKIP_DAMAGED_ENCRYPTED_FILES) === true);
     }
 
 

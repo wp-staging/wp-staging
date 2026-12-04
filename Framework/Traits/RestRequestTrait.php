@@ -145,10 +145,6 @@ trait RestRequestTrait
 
     protected function isSslVerifiedFor(string $url): bool
     {
-        if (!$this->isPeerSiteRequest) {
-            return false;
-        }
-
         return Hooks::applyFilters('wpstg.remote_sync.ssl_verify', $this->siteRequiresCertificateVerification(), $url) !== false;
     }
 

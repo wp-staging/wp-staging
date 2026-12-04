@@ -2,12 +2,14 @@
 
 namespace WPStaging\Staging\Service;
 
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Exceptions\WPStagingException;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Job\Dto\StepsDto;
 use WPStaging\Framework\Job\Exception\DiskNotWritableException;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\FilesystemScanner;
 use WPStaging\Framework\Filesystem\Permissions;
 use WPStaging\Framework\Queue\FinishedQueueException;
@@ -448,6 +450,7 @@ class FileCopier
             return 'wb';
         }
 
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($destinationPath);
         if (!is_file($destinationPath) || filesize($destinationPath) !== $this->bigFileDto->getWrittenBytesTotal()) {
             $this->bigFileDto->setWrittenBytesTotal(0);
             return 'wb';

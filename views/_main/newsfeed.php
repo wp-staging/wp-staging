@@ -48,32 +48,28 @@ $renderTipText = function (array $tip): string {
 
     <div class="wpstg-newsfeed-container wpstg-u-block" id="wpstg-newsfeed-container">
         <!-- Unified Header (Always Visible, Clickable) -->
-        <div class="wpstg-newsfeed-collapsed-header" data-version="<?php echo esc_attr($data['version']); ?>" role="button" aria-expanded="true">
-            <div class="wpstg-newsfeed-collapsed-left">
-                <span class="wpstg-newsfeed-version">v.<?php echo esc_html($data['version']); ?></span>
-                <span class="wpstg-newsfeed-date"><?php
-                    $timestamp = !empty($data['date']) ? strtotime($data['date']) : false;
-                    echo esc_html($timestamp !== false ? date_i18n('M j, Y', $timestamp) : __('Unknown date', 'wp-staging'));
-                ?></span>
-                <span class="wpstg-newsfeed-new-badge" style="display: none;"><?php esc_html_e('NEW', 'wp-staging'); ?></span>
-                <?php if (!empty($data['intro']['description'])) : ?>
-                <span class="wpstg-newsfeed-intro-brief">
-                    <?php echo esc_html($data['intro']['description']); ?>
+        <div class="wpstg-newsfeed-collapsed-header" data-version="<?php echo esc_attr($data['version']); ?>">
+            <span class="wpstg-newsfeed-version">v<?php echo esc_html($data['version']); ?></span>
+            <span class="wpstg-newsfeed-new-badge" style="display: none;"><?php esc_html_e('NEW', 'wp-staging'); ?></span>
+            <span class="wpstg-newsfeed-date"><?php
+                $timestamp = !empty($data['date']) ? strtotime($data['date']) : false;
+                echo esc_html($timestamp !== false ? date_i18n('M j, Y', $timestamp) : __('Unknown date', 'wp-staging'));
+            ?></span>
+            <span class="wpstg-newsfeed-header-actions">
+            <?php if ($proFeatureCount > 0) : ?>
+                <span class="wpstg-newsfeed-pro-teaser">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path></svg>
+                    <?php
+                    // translators: %d is the number of Pro features
+                    printf(esc_html(_n('%d new Pro feature', '%d new Pro features', $proFeatureCount, 'wp-staging')), absint($proFeatureCount));
+                    ?>
                 </span>
-                <?php endif; ?>
-                <?php if ($proFeatureCount > 0) : ?>
-                    <span class="wpstg-newsfeed-pro-teaser">✨ <?php
-                        // translators: %d is the number of Pro features
-                        printf(esc_html(_n('%d new Pro feature', '%d new Pro features', $proFeatureCount, 'wp-staging')), absint($proFeatureCount));
-                    ?></span>
-                <?php endif; ?>
-            </div>
-            <div class="wpstg-newsfeed-collapsed-right">
-                <span class="wpstg-newsfeed-toggle-link">
-                    <span class="wpstg-toggle-text"><?php esc_html_e('View Details', 'wp-staging'); ?></span>
-                    <span class="wpstg-toggle-icon">‹</span>
-                </span>
-            </div>
+            <?php endif; ?>
+            <button type="button" class="wpstg-details-toggle" aria-expanded="false">
+                <span class="wpstg-details-toggle-text"><?php esc_html_e('View Details', 'wp-staging'); ?></span>
+                <svg class="wpstg-details-toggle-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            </span>
         </div>
 
         <!-- Collapsible Content -->
@@ -139,6 +135,12 @@ $renderTipText = function (array $tip): string {
 
         <!-- Footer (Always Visible) -->
         <div class="wpstg-newsfeed-footer">
+            <div class="wpstg-newsfeed-footer-text">
+            <?php if (!empty($data['intro']['description'])) : ?>
+            <span class="wpstg-newsfeed-intro-brief">
+                <?php echo esc_html($data['intro']['description']); ?>
+            </span>
+            <?php endif; ?>
             <?php if (!empty($data['tips'])) : ?>
             <div class="wpstg-newsfeed-tips">
                 <?php foreach ($data['tips'] as $tip) : ?>
@@ -152,6 +154,7 @@ $renderTipText = function (array $tip): string {
                 <?php endforeach; ?>
             </div>
             <?php endif; ?>
+            </div>
             <div class="wpstg-newsfeed-history-link">
                 <a href="<?php echo esc_url($data['changelog_url'] ?? 'https://wp-staging.com/wp-staging-pro-changelog/'); ?>" target="_blank">
                     <?php esc_html_e('View changelog', 'wp-staging'); ?> &rarr;

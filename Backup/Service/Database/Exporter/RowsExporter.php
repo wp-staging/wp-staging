@@ -630,6 +630,10 @@ class RowsExporter extends AbstractExporter
                         throw new \OutOfBoundsException();
                     }
 
+                    if (is_multisite() && $value === 'wpstg_current_site_login_links') {
+                        throw new \OutOfBoundsException();
+                    }
+
  
                     if (isset($this->prefixedValues[$value])) {
                         $value = $this->searchReplaceForPrefix->replace($value);

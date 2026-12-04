@@ -360,7 +360,8 @@ class Administrator
 
                 return $submenuFile;
             });
-        } else {
+        } elseif (current_user_can('manage_options')) {
+ 
  
  
             global $submenu;

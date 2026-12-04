@@ -149,6 +149,14 @@ class BackupDownloader
             wp_send_json_success(esc_html__('Backup upload is prepared from url', 'wp-staging'));
         }
 
+        if ($this->remoteDownloader->getErrorCode() === RemoteDownloader::ERROR_CERTIFICATE_UNVERIFIED) {
+            debug_log($this->remoteDownloader->getMessage());
+            wp_send_json_error([
+                'message' => esc_html__("The server's certificate could not be verified.", 'wp-staging'),
+                'code'    => RemoteDownloader::ERROR_CERTIFICATE_UNVERIFIED,
+            ]);
+        }
+
         wp_send_json_error([
             'message' => esc_html__('Unable to prepare backup upload from url', 'wp-staging'),
         ], 500);
@@ -214,7 +222,7 @@ class BackupDownloader
         $this->setDownloadParameters($remoteFileUrl, 0, 0);
 
         $uploadPath = $this->remoteDownloader->getUploadPath();
-        if (file_exists($uploadPath)) {
+        if (file_exists($uploadPath) || $this->remoteDownloader->getErrorCode() === RemoteDownloader::ERROR_CERTIFICATE_UNVERIFIED) {
             return false;
         }
 
@@ -246,6 +254,7 @@ class BackupDownloader
         int $fileSize,
         bool $fetchMissingFileSize = true
     ) {
+        $this->remoteDownloader->setEnforceSslVerification(!$this->sanitize->sanitizeBool($_POST['skipCertificateVerification'] ?? false));
         $this->remoteDownloader->setAllowUnknownRemoteFileSize(true);
         $this->remoteDownloader->setRemoteUrl($remoteFileUrl);
         $fileName = basename($remoteFileUrl);

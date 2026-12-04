@@ -6,8 +6,6 @@ interface DirectoryInterface
 {
     public function getBackupDirectory(): string;
 
-    public function getTmpDirectory(): string;
-
     public function getPluginUploadsDirectory(bool $refresh = false): string;
 
     public function getUploadsDirectory(bool $refresh = false): string;

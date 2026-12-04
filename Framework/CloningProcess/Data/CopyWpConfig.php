@@ -2,9 +2,11 @@
 
 namespace WPStaging\Framework\CloningProcess\Data;
 
+use WPStaging\Core\WPStaging;
 use WPStaging\Backend\Modules\Jobs\Exceptions\FatalException;
 use WPStaging\Core\Utils\Logger;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Traits\WithUnfinishedCloneWpConfigGuard;
 
 class CopyWpConfig extends FileCloningService
@@ -45,6 +47,7 @@ class CopyWpConfig extends FileCloningService
         $source = $dir . 'wp-config.php';
 
         $destination = $this->dto->getDestinationDir() . 'wp-config.php';
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($destination);
 
  
         if ($this->isValidWpConfig($destination)) {

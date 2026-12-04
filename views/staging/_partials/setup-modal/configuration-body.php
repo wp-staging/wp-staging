@@ -174,7 +174,7 @@ $summaryClass = sprintf('wpstg-create-setup-modal__summary wpstg-%s-setup-modal_
                     <div class="wpstg-create-summary-subhead"><?php esc_html_e('Staging isolation', 'wp-staging'); ?></div>
                     <div><dt><?php $renderer->icon('mail', 'wpstg-create-summary-icon'); ?><?php esc_html_e('Emails', 'wp-staging'); ?></dt><?php $renderer->runtimeSummaryValue('emails', $runtimeSummaryTooltips['emails'], $isProLicenseActive); ?></div>
                     <div><dt><?php $renderer->icon('clock', 'wpstg-create-summary-icon'); ?><?php esc_html_e('Cron jobs', 'wp-staging'); ?></dt><?php $renderer->runtimeSummaryValue('cron', $runtimeSummaryTooltips['cron'], $isProLicenseActive); ?></div>
-                    <div><dt><?php $renderer->icon('cart', 'wpstg-create-summary-icon'); ?><?php esc_html_e('WooCommerce actions', 'wp-staging'); ?></dt><?php $renderer->runtimeSummaryValue('woo', $runtimeSummaryTooltips['woo'], $isProLicenseActive); ?></div>
+                    <div><dt><?php $renderer->icon('cart', 'wpstg-create-summary-icon'); ?><?php esc_html_e('WooCommerce actions', 'wp-staging'); ?></dt><?php $renderer->runtimeSummaryValue('woo', $runtimeSummaryTooltips['woo'], $isProLicenseActive && $showWooSchedulerSettings); ?></div>
                 <?php endif; ?>
             </dl>
             <?php if ($isCreate && !$isProLicenseActive) : ?>

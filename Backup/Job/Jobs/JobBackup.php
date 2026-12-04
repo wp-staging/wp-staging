@@ -13,6 +13,7 @@ use WPStaging\Backup\Dto\Job\JobBackupDataDto;
 use WPStaging\Backup\Exceptions\MissingBackupPartException;
 use WPStaging\Backup\Exceptions\NothingToBackupException;
 use WPStaging\Backup\Exceptions\TableLockGivenUpException;
+use WPStaging\Backup\Service\Encryption\BackupKeyRing;
 use WPStaging\Backup\Task\Tasks\JobBackup\BackupMuPluginsTask;
 use WPStaging\Backup\Task\Tasks\JobBackup\BackupOtherFilesTask;
 use WPStaging\Backup\Task\Tasks\JobBackup\BackupOtherWpRootFilesTask;
@@ -81,7 +82,7 @@ class JobBackup extends AbstractJob
         } catch (NothingToBackupException $e) {
             return $this->getNothingToBackupResponse($e->getMessage());
         } catch (\Exception $e) {
-            $this->currentTask->getLogger()->critical($this->getCurrentTaskTitle() . ' failed! Error: ' . WPStaging::make(Directory::class)->redactCacheFileNames($e->getMessage()), ['errorCode' => ErrorCode::fromThrowable($e)]);
+            $this->currentTask->getLogger()->critical($this->getCurrentTaskTitle() . ' failed! Error: ' . WPStaging::make(Directory::class)->redactWorkingFileNames($e->getMessage()), ['errorCode' => ErrorCode::fromThrowable($e)]);
             $response = $this->getResponse($this->currentTask->generateResponse(false));
         }
 
@@ -107,7 +108,7 @@ class JobBackup extends AbstractJob
 
     protected function getUnrecoverableFailResponse(\Exception $e): TaskResponseDto
     {
-        $message = WPStaging::make(Directory::class)->redactCacheFileNames($e->getMessage());
+        $message = WPStaging::make(Directory::class)->redactWorkingFileNames($e->getMessage());
         $this->currentTask->getLogger()->critical($this->getCurrentTaskTitle() . ' failed! Error: ' . $message, ['errorCode' => ErrorCode::fromThrowable($e)]);
 
         return $this->getJobFailResponse($message, ErrorCode::fromThrowable($e));
@@ -202,6 +203,14 @@ class JobBackup extends AbstractJob
         }
 
         return $response;
+    }
+
+
+
+
+    protected function addEncryptionKeysToKeyRing()
+    {
+        WPStaging::make(BackupKeyRing::class)->addKeys((string)base64_decode($this->jobDataDto->getEncryptionKey(), true), (string)base64_decode($this->jobDataDto->getHmacKey(), true));
     }
 
 

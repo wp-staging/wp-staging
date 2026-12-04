@@ -2,9 +2,10 @@
 
 namespace WPStaging\Framework\CloningProcess\Data;
 
-use WPStaging\Backend\Modules\Jobs\Exceptions\FatalException;
 use WPStaging\Core\WPStaging;
+use WPStaging\Backend\Modules\Jobs\Exceptions\FatalException;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\OPcache;
 use WPStaging\Framework\SiteInfo;
 
@@ -17,6 +18,7 @@ abstract class FileCloningService extends CloningService
     protected function readFile($file)
     {
         $path = $this->dto->getDestinationDir() . $file;
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($path);
         if (($content = file_get_contents($path)) === false) {
             throw new FatalException("Error - can't read " . $file);
         }

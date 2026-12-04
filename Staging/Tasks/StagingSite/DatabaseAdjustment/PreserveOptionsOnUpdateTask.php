@@ -12,6 +12,7 @@ use WPStaging\Framework\Queue\SeekableQueueInterface;
 use WPStaging\Framework\Settings\SettingsTable;
 use WPStaging\Framework\Utils\Cache\Cache;
 use WPStaging\Framework\Utils\Urls;
+use WPStaging\Staging\CloneOptions;
 use WPStaging\Staging\Tasks\DatabaseAdjustmentTask;
 use WPStaging\Vendor\Psr\Log\LoggerInterface;
 
@@ -67,7 +68,7 @@ class PreserveOptionsOnUpdateTask extends DatabaseAdjustmentTask
             return $this->generateResponse();
         }
 
-        $optionsToPreserve = Hooks::applyFilters(self::FILTER_PRESERVED_OPTIONS, $this->getPreservedOptions());
+        $optionsToPreserve = Hooks::applyFilters(self::FILTER_PRESERVED_OPTIONS, array_merge($this->getPreservedOptions(), [CloneOptions::WPSTG_CLONE_SETTINGS_KEY]));
         if (empty($optionsToPreserve)) {
             return $this->generateResponse();
         }
@@ -76,7 +77,7 @@ class PreserveOptionsOnUpdateTask extends DatabaseAdjustmentTask
 
         $this->optionPreservationHandler->setProductionDb($this->wpdb);
         $likeStatement  = $this->optionPreservationHandler->getLikeStatement($optionsToPreserve);
-        $preservedRows  = $this->optionPreservationHandler->getOptionsDataToPreserve($likeStatement, $bakOptionsTable);
+        $preservedRows  = $this->completePreservedRows((array)$this->optionPreservationHandler->getOptionsDataToPreserve($likeStatement, $bakOptionsTable));
 
         if (empty($preservedRows)) {
             return $this->generateResponse();
@@ -92,6 +93,17 @@ class PreserveOptionsOnUpdateTask extends DatabaseAdjustmentTask
         $this->logger->info(sprintf('Preserved %d staging-only option(s) across update.', count($preservedRows)));
 
         return $this->generateResponse();
+    }
+
+
+
+
+
+
+
+    protected function completePreservedRows(array $preservedRows): array
+    {
+        return $preservedRows;
     }
 
 

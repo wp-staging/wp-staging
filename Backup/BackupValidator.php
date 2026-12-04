@@ -4,8 +4,10 @@ namespace WPStaging\Backup;
 
 use WPStaging\Backup\Entity\BackupMetadata;
 use WPStaging\Backup\Exceptions\BackupRuntimeException;
+use WPStaging\Backup\Service\Encryption\SealedBackupIndex;
 use WPStaging\Backup\Task\Tasks\JobRestore\RestoreRequirementsCheckTask;
 use WPStaging\Backup\Utils\BackupPathResolver;
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Filesystem\FileObject;
 use WPStaging\Framework\Utils\Strings;
 
@@ -90,7 +92,7 @@ class BackupValidator
     public function validateFileIndex(FileObject $file, BackupMetadata $metadata)
     {
  
-        if ($file->getExtension() !== 'wpstg') {
+        if ($file->getExtension() !== 'wpstg' || $metadata->isLocked()) {
             return true;
         }
 
@@ -109,17 +111,7 @@ class BackupValidator
             return false;
         }
 
-        $file->fseek($start);
-        $count = 0;
-        while ($file->valid() && $file->ftell() < $end) {
-            $line = $file->readAndMoveNext();
-            if (empty($line) || in_array($line, self::LINE_BREAKS)) {
-                continue;
-            }
-
-            $count++;
-        }
-
+        $count      = $this->countFilesInIndex($file, $metadata);
         $totalFiles = $metadata->getTotalFiles();
         if ($count !== $totalFiles && !$metadata->getIsMultipartBackup()) {
             $error       = sprintf(esc_html('File Index of %s is invalid! Actual number of files in the backup index: %s. Expected number of files: %s.'), $backupFile, $count, $totalFiles);
@@ -143,6 +135,44 @@ class BackupValidator
         }
 
         return true;
+    }
+
+
+
+
+
+
+
+
+    public function countFilesInIndex(FileObject $file, BackupMetadata $metadata): int
+    {
+        $start = $metadata->getHeaderStart();
+        $end   = $metadata->getHeaderEnd();
+        $plainIndexPath = '';
+        if ($metadata->getIsEncrypted() && !$metadata->isEncryptedWithReadableMetadata()) {
+            $plainIndexPath = WPStaging::make(SealedBackupIndex::class)->openIndexToTemporaryFile($file->getPathname(), $metadata);
+            $file           = new FileObject($plainIndexPath);
+            $start          = 0;
+            $end            = $file->getSize();
+        }
+
+        $file->fseek($start);
+        $count = 0;
+        while ($file->valid() && $file->ftell() < $end) {
+            $line = $file->readAndMoveNext();
+            if (empty($line) || in_array($line, self::LINE_BREAKS)) {
+                continue;
+            }
+
+            $count++;
+        }
+
+        if ($plainIndexPath !== '') {
+            $file = null;
+            unlink($plainIndexPath);
+        }
+
+        return $count;
     }
 
 

@@ -828,6 +828,30 @@ class TableService
 
 
 
+
+    public function getTablesReferencing(array $tableNames): array
+    {
+        if ($this->isSqlLite || $tableNames === []) {
+            return [];
+        }
+
+        $wpdb         = $this->database->getWpdba()->getClient();
+        $placeholders = implode(', ', array_fill(0, count($tableNames), '%s'));
+
+        return $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT DISTINCT TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE
+                 WHERE TABLE_SCHEMA = %s AND REFERENCED_TABLE_NAME IN ({$placeholders}) AND TABLE_NAME NOT IN ({$placeholders})",
+                array_merge([$wpdb->dbname], $tableNames, $tableNames)
+            )
+        );
+    }
+
+
+
+
+
+
     public function replaceTableOptions(string $input): string
     {
         $search = [

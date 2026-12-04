@@ -431,7 +431,7 @@ abstract class AbstractRowsExporter extends AbstractExporter
                 }
 
                 if (!$skipSearchReplace) {
-                    $value = $this->searchReplace->replace($value);
+                    $value = $this->searchReplaceValue((string)$value);
                 }
 
                 $value = "'{$this->client->escape($value)}'";
@@ -442,6 +442,11 @@ abstract class AbstractRowsExporter extends AbstractExporter
         } catch (Exception $e) {
  
         }
+    }
+
+    protected function searchReplaceValue(string $value): string
+    {
+        return (string)$this->searchReplace->replace($value);
     }
 
 

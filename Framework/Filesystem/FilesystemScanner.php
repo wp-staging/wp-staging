@@ -56,6 +56,9 @@ class FilesystemScanner extends AbstractFilesystemScanner
  
     protected $fileNameRules = [];
 
+ 
+    protected $excludedFilePaths = [];
+
 
 
 
@@ -121,6 +124,15 @@ class FilesystemScanner extends AbstractFilesystemScanner
     {
         $this->folderNameRules = $folderNameRules;
         $this->fileNameRules   = $fileNameRules;
+    }
+
+
+
+
+
+    public function setExcludedFilePaths(array $filePaths)
+    {
+        $this->excludedFilePaths = $filePaths;
     }
 
 
@@ -288,7 +300,7 @@ class FilesystemScanner extends AbstractFilesystemScanner
 
  
         $normalizedDebugPath = $this->filesystem->normalizePath($this->contentPath . '/debug.log');
-        if ($normalizedPath === $normalizedDebugPath) {
+        if ($normalizedPath === $normalizedDebugPath || $this->isExcludedFilePath($normalizedPath)) {
             $this->scannerDto->addFileExcludedInRequest($relativePath);
             $this->logger->notice(sprintf(
                 '%s: Skipped file "%s". Excluded by rule.',
@@ -557,6 +569,17 @@ class FilesystemScanner extends AbstractFilesystemScanner
 
 
         return is_numeric($dir->getBasename()) && $dir->getBasename() > 1970 && $dir->getBasename() < 2100;
+    }
+
+    private function isExcludedFilePath(string $normalizedPath): bool
+    {
+        foreach ($this->excludedFilePaths as $filePath) {
+            if ($normalizedPath === $filePath || fnmatch($filePath, $normalizedPath, FNM_PATHNAME)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function isExcludeByFileNameRule(string $fileName): bool

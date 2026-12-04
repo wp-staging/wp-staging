@@ -17,6 +17,7 @@ use WPStaging\Vendor\Psr\Log\LoggerInterface;
 use WPStaging\Framework\Utils\Cache\Cache;
 use WPStaging\Backup\Service\Archiver;
 use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Job\Exception\FileAppendTimeLimitException;
 use WPStaging\Framework\Job\Exception\FileSizeLimitException;
 use WPStaging\Framework\Job\Exception\ThresholdException;
@@ -57,7 +58,7 @@ class IncludeDatabaseTask extends BackupTask
             return $this->generateResponse();
         }
 
-        Filesystem::dropCachedCopyOfFile($databaseFile);
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($databaseFile);
 
         $this->rewindTempBackupToCheckpointOrRecordBaseline();
 

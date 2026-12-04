@@ -24,6 +24,9 @@ class PrepareCancel extends PrepareJob
  
     private $jobCancel;
 
+ 
+    private $lastCancelledQueueRows = 0;
+
 
 
 
@@ -33,6 +36,8 @@ class PrepareCancel extends PrepareJob
         if (!$this->auth->isAuthenticatedRequest()) {
             wp_send_json_error(null, 401);
         }
+
+        WPStaging::make(JobTransientCache::class)->refuseRequestUnlessOwner();
 
         $response = $this->prepare($data);
 
@@ -51,6 +56,7 @@ class PrepareCancel extends PrepareJob
     public function prepare($data = null)
     {
         $data = is_array($data) ? $data : [];
+        $this->lastCancelledQueueRows = 0;
 
         try {
             $data          = $this->cancelCurrentRunningJob($data);
@@ -87,7 +93,9 @@ class PrepareCancel extends PrepareJob
         $this->jobDataDto->generateId();
 
         $this->jobCancel->setJobDataDto($this->jobDataDto);
-        $this->jobCancel->getTransientCache()->cancelJob($this->getJobTitle($this->jobDataDto->getType()));
+        $cancelReason = $this->jobDataDto->getCancelReason();
+        $cancelTitle  = $cancelReason !== '' ? esc_html__('Job is cancelled', 'wp-staging') : $this->getJobTitle($this->jobDataDto->getType());
+        $this->jobCancel->getTransientCache()->cancelJob($cancelTitle, $cancelReason);
 
         return $sanitizedData;
     }
@@ -109,6 +117,7 @@ class PrepareCancel extends PrepareJob
             return [
                 'type'                => isset($data['type']) ? $data['type'] : '',
                 'jobIdBeingCancelled' => $data['jobIdBeingCancelled'],
+                'cancelReason'        => isset($data['cancelReason']) && is_scalar($data['cancelReason']) ? (string)$data['cancelReason'] : '',
             ];
         }
 
@@ -117,9 +126,18 @@ class PrepareCancel extends PrepareJob
         $data = [
             'type'                => $jobData['type'],
             'jobIdBeingCancelled' => $jobData['jobId'],
+            'cancelReason'        => is_array($data) && isset($data['cancelReason']) && is_scalar($data['cancelReason']) ? (string)$data['cancelReason'] : '',
         ];
 
         return $data;
+    }
+
+
+
+
+    public function getLastCancelledQueueRows(): int
+    {
+        return $this->lastCancelledQueueRows;
     }
 
 
@@ -217,7 +235,7 @@ class PrepareCancel extends PrepareJob
 
 
         $queue = WPStaging::make(Queue::class);
-        $queue->cancelJob($queueId);
+        $this->lastCancelledQueueRows = $queue->cancelJob($queueId);
 
         return $data;
     }

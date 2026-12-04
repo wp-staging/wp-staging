@@ -2,6 +2,7 @@
 
 namespace WPStaging\Backup\Service;
 
+use WPStaging\Backup\Entity\BackupMetadata;
 use WPStaging\Framework\Filesystem\FileObject;
 
 
@@ -95,6 +96,10 @@ class BackupMetadataReader
         }
 
         $maybeMetadata = $this->extractMetadata($line);
+
+        if (!empty($maybeMetadata['isEncrypted']) && is_string($maybeMetadata[BackupMetadata::SEALED_METADATA_FIELD] ?? null)) {
+            return true;
+        }
 
         if (!is_array($maybeMetadata) || !array_key_exists('networks', $maybeMetadata) || !is_array($maybeMetadata['networks'])) {
             return false;

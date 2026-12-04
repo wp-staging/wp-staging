@@ -20,12 +20,16 @@ use WPStaging\Backup\FileHeader;
 use WPStaging\Backup\IndexLineDtoFactory;
 use WPStaging\Backup\Service\Compression\NonCompressionService;
 use WPStaging\Backup\Service\Encryption\BackupEncryptionService;
+use WPStaging\Backup\Service\Encryption\SealedBackupIndex;
 use WPStaging\Backup\Interfaces\ExtractorTaskInterface;
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Job\Exception\DiskNotWritableException;
 use WPStaging\Framework\Job\Exception\FileValidationException;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Filesystem\FileObject;
+use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\DiskWriteCheck;
 use WPStaging\Framework\Filesystem\MissingFileException;
 use WPStaging\Framework\Filesystem\PathIdentifier;
@@ -63,10 +67,16 @@ class Extractor extends AbstractExtractor
     protected $isFastPerformanceMode = true;
 
  
+    private $isSkippingDamagedEncryptedFiles = false;
+
+ 
     protected $isLastRequestGracefulShutdown = true;
 
  
     private $restoreDatabaseFiles = [];
+
+ 
+    private $isFirstFileOfRequestRefreshed = false;
 
     public function __construct(
         PathIdentifier $pathIdentifier,
@@ -115,6 +125,15 @@ class Extractor extends AbstractExtractor
     public function setIsRepairMultipleHeadersIssue(bool $isRepairMultipleHeadersIssue)
     {
         $this->isRepairMultipleHeadersIssue = $isRepairMultipleHeadersIssue;
+    }
+
+
+
+
+
+    public function setIsSkippingDamagedEncryptedFiles(bool $isSkippingDamagedEncryptedFiles)
+    {
+        $this->isSkippingDamagedEncryptedFiles = $isSkippingDamagedEncryptedFiles;
     }
 
     public function setIsFastPerformanceMode(bool $isFastPerformanceMode)
@@ -206,6 +225,12 @@ class Extractor extends AbstractExtractor
                 }
 
                 $this->logger->warning('Unable to validate file. Error: ' .  $e->getMessage());
+            } catch (RuntimeException $e) {
+                if ($this->isValidateOnly || !$this->isSkippingDamagedEncryptedFiles || !BackupEncryptionService::isEncryptedIntegrityException($e)) {
+                    throw $e;
+                }
+
+                $this->skipDamagedEncryptedFile($e);
             }
         }
     }
@@ -234,6 +259,34 @@ class Extractor extends AbstractExtractor
         }
 
         parent::cleanExistingFile($identifier);
+    }
+
+
+
+
+
+    protected function openIndexFile(string $backupFilePath): FileObject
+    {
+        if (!$this->backupMetadata->getIsEncrypted() || $this->backupMetadata->isEncryptedWithReadableMetadata()) {
+            return parent::openIndexFile($backupFilePath);
+        }
+
+        return new FileObject(WPStaging::make(SealedBackupIndex::class)->openIndexToTemporaryFile($backupFilePath, $this->backupMetadata, (string)$this->dirRestore));
+    }
+
+
+
+
+
+    private function skipDamagedEncryptedFile(RuntimeException $exception)
+    {
+        $partialFile = $this->extractingFile->getBackupPath();
+        if (file_exists($partialFile)) {
+            unlink($partialFile);
+        }
+
+        $this->logger->warning(sprintf('Skipped a damaged file of the encrypted backup, the rest of the restore continues: %s', $exception->getMessage()));
+        $this->skipToNextFile();
     }
 
 
@@ -269,6 +322,7 @@ class Extractor extends AbstractExtractor
 
         return $this->dirRestore . $identifier;
     }
+
 
 
 
@@ -371,7 +425,12 @@ class Extractor extends AbstractExtractor
 
 
         if (!$this->createEmptyFile($destinationFilePath)) {
-            file_put_contents($destinationFilePath, '');
+            file_put_contents($destinationFilePath, '', FILE_APPEND);
+        }
+
+        if (!$this->isFirstFileOfRequestRefreshed) {
+            $this->isFirstFileOfRequestRefreshed = true;
+            WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($destinationFilePath);
         }
 
         $destinationFileResource = @fopen($destinationFilePath, FileObject::MODE_APPEND);

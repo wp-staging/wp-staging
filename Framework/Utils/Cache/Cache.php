@@ -6,8 +6,9 @@
 
 namespace WPStaging\Framework\Utils\Cache;
 
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Filesystem\FileObject;
-use WPStaging\Framework\Filesystem\Filesystem;
+use WPStaging\Framework\Filesystem\SharedStorageLock;
 
 class Cache extends AbstractCache
 {
@@ -26,7 +27,7 @@ class Cache extends AbstractCache
             return $default;
         }
 
-        Filesystem::dropCachedCopyOfFile($this->filePath);
+        WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($this->filePath);
         $content = file_get_contents($this->filePath);
         if (strpos($content, self::PHP_HEADER) !== 0) {
             return $default;
@@ -58,13 +59,23 @@ class Cache extends AbstractCache
 
 
 
+
     public function initWithPhpHeader()
     {
         if (is_file($this->filePath)) {
             return;
         }
 
-        file_put_contents($this->filePath, self::PHP_HEADER);
+        $handle = fopen($this->filePath, FileObject::MODE_APPEND);
+        if ($handle === false) {
+            return;
+        }
+
+        if (fstat($handle)['size'] === 0) {
+            fwrite($handle, self::PHP_HEADER);
+        }
+
+        fclose($handle);
     }
 
 

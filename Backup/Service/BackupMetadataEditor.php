@@ -3,6 +3,8 @@
 namespace WPStaging\Backup\Service;
 
 use WPStaging\Backup\BackupHeader;
+use WPStaging\Backup\Service\Encryption\SealedBackupMetadata;
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Filesystem\FileObject;
 use WPStaging\Backup\Entity\BackupMetadata;
 
@@ -26,10 +28,7 @@ class BackupMetadataEditor
             throw new \UnexpectedValueException('Could not find the existing metadata from the backup.');
         }
 
-        $encodedMetadata = json_encode($newMetadata);
-        if ($encodedMetadata === false) {
-            throw new \UnexpectedValueException('Could not encode the new metadata of the backup.');
-        }
+        $encodedMetadata = WPStaging::make(SealedBackupMetadata::class)->encodeLine($newMetadata);
 
         $backupFile->ftruncate($existingMetadataPosition);
         $backupFile->fseek($existingMetadataPosition);

@@ -50,6 +50,9 @@ abstract class AbstractExtractor
     protected $wpstgFile;
 
  
+    protected $indexFile;
+
+ 
     protected $dirRestore;
 
  
@@ -212,17 +215,11 @@ abstract class AbstractExtractor
 
 
 
-    public function setup(ExtractorDto $extractorDto, string $backupFilePath, string $tmpPath = '')
+    public function setup(ExtractorDto $extractorDto, string $backupFilePath, string $tmpPath)
     {
-        $this->dirRestore   = $tmpPath;
+        $this->dirRestore   = rtrim($tmpPath, '/') . '/';
         $this->extractorDto = $extractorDto;
         $this->setFileToExtract($backupFilePath);
-
-        if (empty($this->dirRestore)) {
-            $this->dirRestore = $this->directory->getTmpDirectory();
-        }
-
-        $this->dirRestore = rtrim($this->dirRestore, '/') . '/';
     }
 
 
@@ -236,11 +233,13 @@ abstract class AbstractExtractor
             $this->backupMetadata     = new BackupMetadata();
             $this->backupMetadata     = $this->backupMetadata->hydrateByFile($this->wpstgFile);
             $this->databaseBackupFile = $this->backupMetadata->getDatabaseFile();
-            $this->extractorDto->setIndexStartOffset($this->backupMetadata->getHeaderStart());
-            $this->extractorDto->setTotalChunks($this->backupMetadata->getTotalChunks());
         } catch (\Exception $ex) {
             $this->throwMissingFileException($ex, $filePath);
         }
+
+        $this->indexFile = $this->openIndexFile($filePath);
+        $this->extractorDto->setIndexStartOffset($this->indexFile === $this->wpstgFile ? $this->backupMetadata->getHeaderStart() : 0);
+        $this->extractorDto->setTotalChunks($this->backupMetadata->getTotalChunks());
     }
 
 
@@ -260,12 +259,12 @@ abstract class AbstractExtractor
         $this->setWpstgFileOffset();
 
  
-        $this->wpstgIndexOffsetForCurrentFile = $this->wpstgFile->ftell();
+        $this->wpstgIndexOffsetForCurrentFile = $this->indexFile->ftell();
 
-        $rawIndexFile = $this->wpstgFile->readAndMoveNext();
+        $rawIndexFile = $this->indexFile->readAndMoveNext();
 
  
-        $this->wpstgIndexOffsetForNextFile = $this->wpstgFile->ftell();
+        $this->wpstgIndexOffsetForNextFile = $this->indexFile->ftell();
 
         if (!$this->indexLineDto->isIndexLine($rawIndexFile)) {
             throw new \Exception("", self::FINISHED_QUEUE_EXCEPTION_CODE);
@@ -356,7 +355,7 @@ abstract class AbstractExtractor
  
  
  
-        return $this->filePutContents($filePath, '') !== false;
+        return $this->filePutContents($filePath, '');
     }
 
     public function isExtractingFileExtracted(callable $logInfo): bool
@@ -512,7 +511,16 @@ abstract class AbstractExtractor
 
     protected function setWpstgFileOffset()
     {
-        $this->wpstgFile->fseek($this->extractorDto->getCurrentIndexOffset());
+        $this->indexFile->fseek($this->extractorDto->getCurrentIndexOffset());
+    }
+
+
+
+
+
+    protected function openIndexFile(string $backupFilePath): FileObject
+    {
+        return $this->wpstgFile;
     }
 
     protected function updateExtractorDto()
@@ -855,11 +863,11 @@ abstract class AbstractExtractor
 
     private function filePutContents(string $filePath, string $content): bool
     {
-        if ($fp = fopen($filePath, 'wb')) {
+        if ($fp = fopen($filePath, 'ab')) {
             $bytes = fwrite($fp, $content);
             fclose($fp);
             $fp = null; 
-            return $bytes;
+            return $bytes !== false;
         }
 
         return false;

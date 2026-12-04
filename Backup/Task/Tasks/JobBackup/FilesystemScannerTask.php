@@ -312,7 +312,7 @@ class FilesystemScannerTask extends BackupTask
         }
 
         $dirToScan    = $this->directory->getPluginsDirectory();
-        $excludeRules = $this->getPluginsExcludeRules();
+        $excludeRules = array_merge($this->getPluginsExcludeRules(), $this->jobDataDto->getExcludedPaths());
 
         $this->preScanPath($dirToScan, PartIdentifier::PLUGIN_PART_IDENTIFIER, $excludeRules, $this->isSiteHostedOnWordPressCom);
 
@@ -352,7 +352,7 @@ class FilesystemScannerTask extends BackupTask
             return $this->generateResponse();
         }
 
-        $excludeRules = $this->getThemesExcludeRules();
+        $excludeRules = array_merge($this->getThemesExcludeRules(), $this->jobDataDto->getExcludedPaths());
         $this->filesystemScanner->setCurrentPathScanning(PartIdentifier::THEME_PART_IDENTIFIER);
         $this->filesystemScanner->setupFilesystemQueue();
         $this->filesystemScanner->setRootPath($this->getRootPath());

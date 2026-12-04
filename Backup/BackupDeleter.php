@@ -149,16 +149,19 @@ class BackupDeleter
             $metadata = $this->backupMetadata->hydrateByFilePath($backup->getRealPath());
         }
 
-        if (!$metadata->getIsMultipartBackup()) {
+        if (!$metadata->getIsMultipartBackup() || $metadata->isLocked()) {
             $failureReason = $this->deleteBackupFile($backup->getRealPath());
             if ($failureReason !== '') {
                 $this->errors[] = $failureReason;
             }
 
-            return;
+            if (!$metadata->isLocked()) {
+                return;
+            }
         }
 
-        foreach ($metadata->getMultipartMetadata()->getBackupParts() as $part) {
+        $parts = $metadata->isLocked() ? $this->backupsFinder->findPartNamesOfLockedBackup($backup) : $metadata->getMultipartMetadata()->getBackupParts();
+        foreach ($parts as $part) {
             $partPath = $this->backupPathResolver->resolveBackupPartPath($part, $backup->getFilename());
             if ($partPath === '') {
                 $this->errors[] = sprintf(__('Skipped a backup part that does not belong to this backup: %s', 'wp-staging'), esc_html($part));

@@ -12,12 +12,12 @@ use WPStaging\Framework\Language\Language;
 
 ?>
 <div id="wpstg-faq" class="wpstg-faq-container wpstg-u-block">
-    <div class="wpstg-faq-header" role="button" aria-expanded="false">
-        <h3 class="wpstg-faq-title">📚 <?php esc_html_e('Knowledgebase', 'wp-staging'); ?></h3>
-        <span class="wpstg-faq-toggle-link">
-            <span class="wpstg-faq-toggle-text"><?php esc_html_e('View Details', 'wp-staging'); ?></span>
-            <span class="wpstg-faq-toggle-icon">›</span>
-        </span>
+    <div class="wpstg-faq-header">
+        <h3 class="wpstg-faq-title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg> <?php esc_html_e('Knowledgebase', 'wp-staging'); ?></h3>
+        <button type="button" class="wpstg-details-toggle" aria-expanded="false">
+            <span class="wpstg-details-toggle-text"><?php esc_html_e('View Details', 'wp-staging'); ?></span>
+            <svg class="wpstg-details-toggle-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
     </div>
 
     <div class="wpstg-faq-content" style="display: none;">
