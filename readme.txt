@@ -310,5 +310,5 @@ WP STAGING Backup & Cloning | Full changelog:
 
 == Upgrade Notice ==
 
-Compatible up to WordPress 7.0.
+Compatible up to WordPress 7.1.
 Many improvements for reliability and bug fixes. Please update to the latest version!
