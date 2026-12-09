@@ -109,6 +109,9 @@ abstract class AbstractExtractor
  
     protected $lastIdentifiablePath;
 
+ 
+    private $sealedIndexOpener = null;
+
     public function __construct(
         PathIdentifier $pathIdentifier,
         DirectoryInterface $directory,
@@ -520,7 +523,20 @@ abstract class AbstractExtractor
 
     protected function openIndexFile(string $backupFilePath): FileObject
     {
-        return $this->wpstgFile;
+        if ($this->sealedIndexOpener === null || !$this->backupMetadata->getIsEncrypted() || $this->backupMetadata->isEncryptedWithReadableMetadata()) {
+            return $this->wpstgFile;
+        }
+
+        return new FileObject(call_user_func($this->sealedIndexOpener, $backupFilePath, $this->backupMetadata, (string)$this->dirRestore));
+    }
+
+
+
+
+
+    public function setSealedIndexOpener(callable $opener)
+    {
+        $this->sealedIndexOpener = $opener;
     }
 
     protected function updateExtractorDto()

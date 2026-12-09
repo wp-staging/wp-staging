@@ -3,6 +3,7 @@
 namespace WPStaging\Framework\Security;
 
 use WPStaging\Framework\Facades\Hooks;
+use WPStaging\Vendor\phpseclib3\Crypt\AES;
 use WPStaging\Vendor\phpseclib3\Crypt\RSA;
 use WPStaging\Vendor\phpseclib3\Crypt\PublicKeyLoader;
 
@@ -21,7 +22,7 @@ class DataEncryption
     const FILTER_FRAMEWORK_SECURITY_DATA_ENCRYPTION_USE_SSL = 'wpstg.framework.security.dataEncryption.useSsl';
 
  
-    private $hasSsl;
+    private $allowOpenSslEngine;
 
  
     private $prefix;
@@ -34,11 +35,7 @@ class DataEncryption
 
     public function __construct()
     {
-        if (!Hooks::applyFilters(self::FILTER_FRAMEWORK_SECURITY_DATA_ENCRYPTION_USE_SSL, true)) {
-            $this->hasSsl = false;
-        } else {
-            $this->hasSsl = extension_loaded('openssl') && function_exists('openssl_encrypt') && function_exists('openssl_decrypt') && (bool)in_array('aes-256-ctr', openssl_get_cipher_methods());
-        }
+        $this->allowOpenSslEngine = function_exists('openssl_encrypt') && function_exists('openssl_decrypt') && (bool)Hooks::applyFilters(self::FILTER_FRAMEWORK_SECURITY_DATA_ENCRYPTION_USE_SSL, true);
 
         $this->prefix = '!wpstg!';
         $this->key    = $this->getDefaultKey();
@@ -56,11 +53,19 @@ class DataEncryption
 
     public function encrypt($value): string
     {
-        if ($this->hasSsl) {
-            return $this->sslEncrypt($value);
+        $value = (string)$value;
+        if ($this->verifyPrefix($value, 'b64')) {
+            $value = $this->base64Decrypt($value);
         }
 
-        return $this->base64Encrypt($value);
+        if (!$this->isValidKeySalt() || $value === '' || $this->isEncrypted($value)) {
+            return $value;
+        }
+
+        $iv         = random_bytes(16);
+        $cipherText = $this->createAesCipher($iv)->encrypt($value . $this->salt);
+
+        return $this->setPrefixType('ssl') . $this->normalizeBase64Encode($iv . base64_encode($cipherText));
     }
 
 
@@ -70,41 +75,10 @@ class DataEncryption
     public function decrypt(string $value): string
     {
         if ($this->verifyPrefix($value, 'ssl')) {
-            return $this->sslDecrypt($value);
+            return $this->aesDecrypt($value);
         }
 
         return $this->base64Decrypt($value);
-    }
-
-
-
-
-
-    protected function base64Encrypt($value): string
-    {
-        if (!$this->isValidKeySalt() || $value === '' || $this->isEncrypted($value)) {
-            return (string)$value;
-        }
-
-        $mykey  = $this->key . $this->salt;
-        $encpad = substr($mykey, 0, 12);
-        $value  = $encpad . $value;
-
-        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-        $pad       = base64_decode($mykey);
-        $valueLen  = strlen($value);
-        $encrypted = '';
-        $x         = 0;
-        for ($i = 0; $i < $valueLen; $i++, $x++) {
-            if (!isset($pad[$x])) {
-                $x = 0;
-            }
-
-            $padi = $pad[$x];
-            $encrypted .= chr(ord($value[$i]) ^ ord($padi));
-        }
-
-        return $this->setPrefixType('b64') . $this->normalizeBase64Encode($encrypted);
     }
 
 
@@ -150,57 +124,43 @@ class DataEncryption
 
 
 
-
-    protected function sslEncrypt($value): string
+    protected function aesDecrypt(string $inputValue): string
     {
-        if (!$this->isValidKeySalt() || $value === '' || !$this->hasSsl || $this->isEncrypted($value)) {
-            return (string)$value;
-        }
-
-        $method = 'aes-256-ctr';
-        $ivlen  = openssl_cipher_iv_length($method);
-        $iv     = openssl_random_pseudo_bytes($ivlen);
-
-        $rawValue = openssl_encrypt($value . $this->salt, $method, $this->key, 0, $iv);
-        if (!$rawValue) {
-            return (string)$value;
-        }
-
-        return $this->setPrefixType('ssl') . $this->normalizeBase64Encode($iv . $rawValue);
-    }
-
-
-
-
-
-    protected function sslDecrypt(string $inputValue): string
-    {
-        if (!$this->isValidKeySalt() || !is_string($inputValue) || $inputValue === '' || !$this->hasSsl || !$this->isEncrypted($inputValue) || !$this->verifyPrefix($inputValue, 'ssl')) {
+        if (!$this->isValidKeySalt() || !$this->isEncrypted($inputValue)) {
             return $inputValue;
         }
 
-        $rawValue = $this->stripPrefix($inputValue, 'ssl');
-        $rawValue = $this->normalizeBase64Decode($rawValue);
+        $rawValue = $this->normalizeBase64Decode($this->stripPrefix($inputValue, 'ssl'));
+        $iv       = substr($rawValue, 0, 16);
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+        $cipherText = base64_decode(substr($rawValue, 16), true);
+        if (strlen($iv) !== 16 || $cipherText === false) {
+            return $inputValue;
+        }
 
-        $method = 'aes-256-ctr';
-        $ivlen  = openssl_cipher_iv_length($method);
-        $iv     = substr($rawValue, 0, $ivlen);
-
-        $rawValue = substr($rawValue, $ivlen);
-
-        $value = openssl_decrypt($rawValue, $method, $this->key, 0, $iv);
-        if (!$value || $this->salt !== substr($value, - strlen($this->salt))) {
+        $value = $this->createAesCipher($iv)->decrypt($cipherText);
+        if ($this->salt !== substr($value, - strlen($this->salt))) {
             return $inputValue;
         }
 
         return substr($value, 0, - strlen($this->salt));
     }
 
- 
-    protected function disableUseSssl()
+
+
+
+
+    private function createAesCipher(string $iv): AES
     {
-        $this->hasSsl = false;
-        return true;
+        $aes = new AES('ctr');
+        if (!$this->allowOpenSslEngine) {
+            $aes->setPreferredEngine('PHP');
+        }
+
+        $aes->setKey(substr(str_pad($this->key, 32, "\0"), 0, 32));
+        $aes->setIV($iv);
+
+        return $aes;
     }
 
 

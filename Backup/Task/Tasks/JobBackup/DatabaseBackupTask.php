@@ -175,12 +175,12 @@ class DatabaseBackupTask extends BackupTask
             try {
                 $keyColumn = $rowsExporter->getPrimaryKey();
             } catch (Exception $e) {
-                $retryLater = $this->lockTableOrRetryLater($rowsExporter);
-                if ($retryLater !== null) {
-                    return $retryLater;
+                $lockOutcome = $this->lockTableOrRetryLater($rowsExporter);
+                if ($lockOutcome instanceof TaskResponseDto) {
+                    return $lockOutcome;
                 }
 
-                $tableLocked = true;
+                $tableLocked = $lockOutcome;
             }
 
             try {
@@ -296,14 +296,22 @@ class DatabaseBackupTask extends BackupTask
                 return $this->retryLaterResponse($table, $this->recordRefusedTableLock($table));
             }
 
-            throw TableLockGivenUpException::forRefusedLock($table, $refusal->getMessage());
+            if (!in_array($refusal->getCode(), TableService::LOCK_ACCESS_DENIED_ERRNOS, true)) {
+                throw TableLockGivenUpException::forRefusedLock($table, $refusal->getMessage());
+            }
+
+            if ($this->jobDataDto->getTableRowsOffset() === 0) {
+                $this->logger->warning(sprintf('Backup database: Exporting table %s without a lock because the database user may not lock it. %s', $table, $refusal->getMessage()));
+            }
+
+            return false;
         }
 
         $this->jobDataDto->setTableLockAttempts(0);
         $this->jobDataDto->setTableLockRetryAt(0);
         $this->logger->info(sprintf('Backup database: Locked table %s.', $table));
 
-        return null;
+        return true;
     }
 
 

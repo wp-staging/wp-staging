@@ -24,6 +24,9 @@ class TableService
     const LOCK_WAIT_TIMEOUT_ERRNO = 1205;
 
  
+    const LOCK_ACCESS_DENIED_ERRNOS = [1044, 1142];
+
+ 
     const DROP_ATTEMPTS = 3;
 
  

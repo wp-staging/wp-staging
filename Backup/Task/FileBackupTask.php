@@ -16,6 +16,7 @@ use WPStaging\Framework\Job\Dto\StepsDto;
 use WPStaging\Framework\Job\Dto\TaskResponseDto;
 use WPStaging\Framework\Queue\SeekableQueueInterface;
 use WPStaging\Framework\Utils\Cache\Cache;
+use WPStaging\Staging\Dto\Task\Response\FileCopierResponseDto;
 use WPStaging\Vendor\Psr\Log\LoggerInterface;
 
 abstract class FileBackupTask extends BackupTask
@@ -69,6 +70,19 @@ abstract class FileBackupTask extends BackupTask
 
  
     abstract protected function getFileIdentifier(): string;
+
+
+
+
+
+
+    protected function getResponseDto()
+    {
+        $response = new FileCopierResponseDto();
+        $response->setFilesTotal((int)$this->jobDataDto->getDiscoveredFiles());
+
+        return $response;
+    }
 
 
 

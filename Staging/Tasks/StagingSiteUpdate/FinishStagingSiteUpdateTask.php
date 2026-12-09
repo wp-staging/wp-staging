@@ -14,6 +14,8 @@ use WPStaging\Staging\Dto\Job\StagingSiteJobsDataDto;
 use WPStaging\Staging\Dto\StagingSiteDto;
 use WPStaging\Staging\Dto\Task\Response\FinishStagingSiteResponseDto;
 use WPStaging\Staging\Jobs\StagingSiteCreate;
+use WPStaging\Staging\Service\StagingSitePermalinkNotice;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 use WPStaging\Staging\Sites;
 use WPStaging\Staging\Tasks\StagingTask;
 use WPStaging\Vendor\Psr\Log\LoggerInterface;
@@ -73,11 +75,16 @@ class FinishStagingSiteUpdateTask extends StagingTask
         $stagingSites[$this->jobDataDto->getCloneId()] = $stagingSite->toArray();
         $this->sites->updateStagingSites($stagingSites);
         $this->stagingSiteHttpDetector->scheduleCheck($this->jobDataDto->getCloneId());
+        $permalinkNotice = $this->jobDataDto->getIsResetJob() ? WPStaging::make(StagingSitePermalinkNotice::class)->getNotice(
+            WPStaging::make(StagingSitePermalinks::class)->checkAndRecordPermalinks($this->jobDataDto->getCloneId()),
+            $this->jobDataDto->getStagingSiteUrl()
+        ) : [];
+
         $this->logFinishHeader($stagingSite->getSiteName());
         $this->triggerOnStagingSiteCreatedEvent($stagingSite);
         $this->enqueueFinishEvent();
 
-        return $this->overrideGenerateResponse();
+        return $this->overrideGenerateResponse($permalinkNotice);
     }
 
 
@@ -134,12 +141,15 @@ class FinishStagingSiteUpdateTask extends StagingTask
 
 
 
-    private function overrideGenerateResponse()
+    private function overrideGenerateResponse(array $permalinkNotice)
     {
-        add_filter('wpstg.task.response', function ($response) {
+        add_filter('wpstg.task.response', function ($response) use ($permalinkNotice) {
             if ($response instanceof FinishStagingSiteResponseDto) {
                 $response->setCloneId($this->jobDataDto->getCloneId());
                 $response->setStagingSiteUrl($this->jobDataDto->getStagingSiteUrl());
+                if (!empty($permalinkNotice)) {
+                    $response->setPermalinkNotice($permalinkNotice);
+                }
             } else {
                 debug_log('Fail to finalize response for staging site update process! Response content: ' . print_r($response, true));
             }

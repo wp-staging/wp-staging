@@ -96,6 +96,12 @@ class PreserveDataFirstStep extends JobExecutable
         $cloneOptions = $this->getStagingSiteOption(CloneOptions::WPSTG_CLONE_SETTINGS_KEY);
 
  
+        $permalinkStructure = null;
+        if ($this->options->mainJob === MainJob::UPDATE) {
+            $permalinkStructure = $this->getStagingSitePermalinkStructure();
+        }
+
+ 
         $backupSchedules = $this->getStagingSiteOption($this->backupSchedulesOption);
 
  
@@ -104,7 +110,7 @@ class PreserveDataFirstStep extends JobExecutable
         $settingsTableRows = $this->getStagingSiteSettingsTableRows();
 
  
-        if (!$stagingSites && !$settings && !$cloneOptions && !$backupSchedules && empty($remoteStorages) && empty($settingsTableRows)) {
+        if (!$stagingSites && !$settings && !$cloneOptions && !$backupSchedules && empty($remoteStorages) && empty($settingsTableRows) && $permalinkStructure === null) {
             return true;
         }
 
@@ -118,6 +124,7 @@ class PreserveDataFirstStep extends JobExecutable
  
         if ($this->options->mainJob === MainJob::UPDATE) {
             $options['settings'] = $settings;
+            $options['permalinkStructure'] = $permalinkStructure;
         }
 
         $options = array_merge($options, $remoteStorages);
@@ -244,6 +251,28 @@ class PreserveDataFirstStep extends JobExecutable
                 $optionName
             )
         );
+    }
+
+
+
+
+
+
+
+    protected function getStagingSitePermalinkStructure()
+    {
+        $rows = (array)$this->stagingDb->get_results(
+            "SELECT `option_value` FROM " . $this->stagingPrefix . "options WHERE `option_name` = 'permalink_structure'",
+            ARRAY_A
+        );
+
+        if (empty($rows)) {
+            return null;
+        }
+
+        $row = reset($rows);
+
+        return (string)$row['option_value'];
     }
 
 

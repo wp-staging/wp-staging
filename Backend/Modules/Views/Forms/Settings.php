@@ -228,14 +228,18 @@ class Settings
 
  
         if (defined('WPSTGPRO_VERSION')) {
-            $element = new Toggle(
+            $element = new Select(
                 "wpstg_settings[keepPermalinks]",
-                ['1' => '']
+                [
+                    SettingsDTO::PERMALINKS_AUTOMATIC         => __("Automatic", "wp-staging"),
+                    SettingsDTO::PERMALINKS_SAME_AS_LIVE_SITE => __("Same as live site", "wp-staging"),
+                    SettingsDTO::PERMALINKS_PLAIN             => __("Plain", "wp-staging"),
+                ]
             );
 
             $this->form["general"]->add(
-                $element->setLabel(__("Keep Permalinks", "wp-staging"))
-                ->setDefault((isset($settings->keepPermalinks)) ? $settings->keepPermalinks : null),
+                $element->setLabel(__("Staging Site Permalinks", "wp-staging"))
+                ->setDefault((isset($settings->keepPermalinks)) ? $settings->keepPermalinks : SettingsDTO::PERMALINKS_AUTOMATIC),
                 'wpstg-settings-keep-permalinks'
             );
 

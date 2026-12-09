@@ -4,8 +4,11 @@ namespace WPStaging\Frontend;
 
 use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Facades\Sanitize;
-use WPStaging\Framework\Security\AccessToken;
+use WPStaging\Framework\Security\LoginNoticeToken;
 use WPStaging\Framework\SiteInfo;
+
+
+
 
 class LoginAfterRestore
 {
@@ -21,16 +24,9 @@ class LoginAfterRestore
         }
 
  
-        if (!isset($_GET['accessToken'])) {
-            return;
-        }
-
  
- 
-        $auth = WPStaging::make(AccessToken::class);
-
- 
-        if (!$auth->isValidToken($_GET['accessToken'])) {
+        $tokenService = WPStaging::make(LoginNoticeToken::class);
+        if (!$tokenService->consume()) {
             return;
         }
 

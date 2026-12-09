@@ -45,6 +45,10 @@ class UpdateProtectionSettings
 
     public function isAvailableHere(): bool
     {
+        if (WPStaging::isBasic() && $this->siteInfo->isMultisite()) {
+            return false;
+        }
+
         return !$this->siteInfo->isStagingSite();
     }
 

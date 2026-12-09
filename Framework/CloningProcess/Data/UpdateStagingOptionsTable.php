@@ -8,6 +8,7 @@ use WPStaging\Framework\CloningProcess\ExcludedPlugins;
 use WPStaging\Staging\CloneOptions;
 use WPStaging\Staging\FirstRun;
 use WPStaging\Core\Utils\Logger;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 use WPStaging\Staging\Sites;
 use WPStaging\Framework\ThirdParty\FreemiusScript;
 use WPStaging\Pro\Staging\NetworkClone;
@@ -72,10 +73,9 @@ class UpdateStagingOptionsTable extends DBCloningService
     private function updateOptionsTable($isMainSite = false, $sourceBlogId = null)
     {
         $updateOrInsert = [
-            'wpstg_is_staging_site'       => 'true',
-            'wpstg_rmpermalinks_executed' => ' ',
-            'blog_public'                 => 0,
-            FirstRun::FIRST_RUN_KEY       => 'true',
+            'wpstg_is_staging_site' => 'true',
+            'blog_public'           => 0,
+            FirstRun::FIRST_RUN_KEY => 'true',
         ];
 
         $cloneOptions = [
@@ -97,16 +97,14 @@ class UpdateStagingOptionsTable extends DBCloningService
             $updateOrInsert[CloneOptions::WPSTG_CLONE_SETTINGS_KEY] = serialize((object) $cloneOptions);
         }
 
-        if (!$this->keepPermalinks()) {
-            $updateOrInsert['rewrite_rules'] = null;
-            $updateOrInsert['permalink_structure'] = ' ';
-        } else {
+        $isUpdateOrReset = in_array($this->dto->getMainJob(), [MainJob::UPDATE, MainJob::RESET], true);
+        $updateOrInsert['rewrite_rules'] = '';
 
+        if (!$this->keepPermalinks() && $this->dto->getMainJob() !== MainJob::UPDATE) {
+            $updateOrInsert['permalink_structure'] = '';
+        }
 
-
-
-
-
+        if ($this->keepPermalinks() || $isUpdateOrReset) {
             $updateOrInsert['wpstg_rmpermalinks_executed'] = 'true';
         }
 
@@ -174,6 +172,8 @@ class UpdateStagingOptionsTable extends DBCloningService
 
         if ($this->dto->getMainJob() === MainJob::STAGING) {
             $toDelete[] = BackupRetentionHandler::OPTION_BACKUPS_RETENTION;
+            $toDelete[] = 'wpstg_resave_permalinks_executed';
+            $toDelete[] = StagingSitePermalinks::SWITCH_OPTION_NAME;
         }
 
         $this->deleteOptions($toDelete);

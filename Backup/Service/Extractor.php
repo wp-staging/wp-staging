@@ -85,12 +85,14 @@ class Extractor extends AbstractExtractor
         ZlibCompressor $zlibCompressor,
         BackupValidator $backupValidator,
         BackupHeader $backupHeader,
-        Permissions $permissions
+        Permissions $permissions,
+        SealedBackupIndex $sealedBackupIndex
     ) {
         parent::__construct($pathIdentifier, $directory, $backupHeader, $permissions);
         $this->zlibCompressor  = $zlibCompressor;
         $this->backupValidator = $backupValidator;
         $this->diskWriteCheck  = $diskWriteCheck;
+        $this->setSealedIndexOpener([$sealedBackupIndex, 'openIndexToTemporaryFile']);
     }
 
 
@@ -259,19 +261,6 @@ class Extractor extends AbstractExtractor
         }
 
         parent::cleanExistingFile($identifier);
-    }
-
-
-
-
-
-    protected function openIndexFile(string $backupFilePath): FileObject
-    {
-        if (!$this->backupMetadata->getIsEncrypted() || $this->backupMetadata->isEncryptedWithReadableMetadata()) {
-            return parent::openIndexFile($backupFilePath);
-        }
-
-        return new FileObject(WPStaging::make(SealedBackupIndex::class)->openIndexToTemporaryFile($backupFilePath, $this->backupMetadata, (string)$this->dirRestore));
     }
 
 

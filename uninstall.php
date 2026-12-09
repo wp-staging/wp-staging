@@ -458,6 +458,7 @@ class Uninstall
             'wpstgpro_install_date',
             'wpstgpro_upgrade_date',
             'wpstg_license_key',
+            'wpstg_permalink_switch',
             'wpstg_license_status',
             'wpstg_pro_latest_version',
             'wpstg_available_wp_versions',
@@ -645,6 +646,7 @@ class Uninstall
         $this->deleteTransientsByPrefix('wpstg.backup.schedules.slack_fingerprint_');
         $this->deleteRemoteSyncAuthenticationActivityTransients();
         $this->deleteTransientsByPrefix('wpstg_rs_lowdisk_ack_');
+        $this->deleteTransientsByPrefix('wpstg_login_token_');
         $this->deleteTransientsByPrefix('wpstg_license_error_');
         $this->deleteTransientsByPrefix('wpstg_job_history_actor_');
     }

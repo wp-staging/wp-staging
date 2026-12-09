@@ -14,6 +14,8 @@ use WPStaging\Staging\Dto\Job\StagingSiteJobsDataDto;
 use WPStaging\Staging\Dto\StagingSiteDto;
 use WPStaging\Staging\Dto\Task\Response\FinishStagingSiteResponseDto;
 use WPStaging\Staging\Jobs\StagingSiteCreate;
+use WPStaging\Staging\Service\StagingSitePermalinkNotice;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 use WPStaging\Staging\Sites;
 use WPStaging\Staging\Tasks\StagingTask;
 use WPStaging\Vendor\Psr\Log\LoggerInterface;
@@ -73,6 +75,11 @@ class FinishStagingSiteCreateTask extends StagingTask
         $stagingSites[$this->jobDataDto->getCloneId()] = $stagingSite->toArray();
         $this->sites->updateStagingSites($stagingSites);
         $this->stagingSiteHttpDetector->scheduleCheckOfNewStagingSite($this->jobDataDto->getCloneId());
+        $this->logger->info('Checking the permalinks of the staging site.');
+        $permalinkNotice = WPStaging::make(StagingSitePermalinkNotice::class)->getNotice(
+            WPStaging::make(StagingSitePermalinks::class)->checkAndRecordPermalinks($this->jobDataDto->getCloneId()),
+            $this->jobDataDto->getStagingSiteUrl()
+        );
         $this->logger->info(sprintf(
             'Staging Site "%s" created.',
             $stagingSite->getSiteName()
@@ -81,7 +88,7 @@ class FinishStagingSiteCreateTask extends StagingTask
         $this->triggerOnStagingSiteCreatedEvent($stagingSite);
         $this->enqueueFinishEvent();
 
-        return $this->overrideGenerateResponse();
+        return $this->overrideGenerateResponse($permalinkNotice);
     }
 
 
@@ -123,12 +130,13 @@ class FinishStagingSiteCreateTask extends StagingTask
 
 
 
-    private function overrideGenerateResponse()
+    private function overrideGenerateResponse(array $permalinkNotice)
     {
-        add_filter(self::FILTER_TASK_RESPONSE, function ($response) {
+        add_filter(self::FILTER_TASK_RESPONSE, function ($response) use ($permalinkNotice) {
             if ($response instanceof FinishStagingSiteResponseDto) {
                 $response->setCloneId($this->jobDataDto->getCloneId());
                 $response->setStagingSiteUrl($this->jobDataDto->getStagingSiteUrl());
+                $response->setPermalinkNotice($permalinkNotice);
             } else {
                 debug_log('Fail to finalize response for staging site creation process! Response content: ' . print_r($response, true));
             }

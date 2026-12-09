@@ -3,6 +3,7 @@
 namespace WPStaging\Framework\Traits;
 
 use WPStaging\Backup\Exceptions\StorageException;
+use WPStaging\Backup\Exceptions\UntrustedConnectionException;
 
 trait HttpRequestTrait
 {
@@ -42,11 +43,11 @@ trait HttpRequestTrait
         $defaults = [
             'timeout'     => 40,
             'httpversion' => '1.0',
-            'sslverify'   => false,
+            'sslverify'   => true,
             'method'      => 'GET',
         ];
         $args         = wp_parse_args($args, $defaults);
-        $response     = $this->requestUntilNotThrottled($url, $args, $deferUpload);
+        $response     = $this->requestFollowingRedirectsWithinOrigin($url, $args, $deferUpload);
         $responseCode = wp_remote_retrieve_response_code($response);
 
         if (is_wp_error($response) || (!in_array($responseCode, [200, 201, 202, 204, 206, 302, 308]))) {
@@ -62,9 +63,65 @@ trait HttpRequestTrait
 
             $requestHost  = (string)wp_parse_url($url, PHP_URL_HOST);
             $errorMessage = str_replace($url, $requestHost, $errorMessage);
-            throw new StorageException("Error Message: $errorMessage; Error Code: $responseCode; Host: $requestHost", (int)$responseCode);
+            $detail       = "Error Message: $errorMessage; Error Code: $responseCode; Host: $requestHost";
+
+            if ($this->responseNamesAnUntrustedConnection($response)) {
+                throw new UntrustedConnectionException($detail);
+            }
+
+            throw new StorageException($detail, (int)$responseCode);
         }
 
         return $response;
+    }
+
+
+
+
+
+
+    private function requestFollowingRedirectsWithinOrigin(string $url, array $args, bool $deferUpload)
+    {
+        $args['redirection'] = 0;
+        $origin              = $this->getOriginOfUrl($url);
+        for ($redirects = 0; $redirects <= 5; $redirects++) {
+            $response = $this->requestUntilNotThrottled($url, $args, $deferUpload);
+            $location = wp_remote_retrieve_header($response, 'location');
+            $location = (string)(is_array($location) ? reset($location) : $location);
+            if ($location === '' || !in_array((int)wp_remote_retrieve_response_code($response), [301, 302, 307, 308], true)) {
+                return $response;
+            }
+
+            $url = \WP_Http::make_absolute_url($location, $url);
+            if ($this->getOriginOfUrl($url) !== $origin) {
+                return new \WP_Error('wpstg_untrusted_connection', sprintf('Refused to follow a redirect to another origin: %s', (string)wp_parse_url($url, PHP_URL_HOST)));
+            }
+        }
+
+        return new \WP_Error('http_request_failed', 'Too many redirects.');
+    }
+
+
+
+
+
+
+
+    private function responseNamesAnUntrustedConnection($response): bool
+    {
+        if (!is_wp_error($response)) {
+            return false;
+        }
+
+        return $response->get_error_code() === 'wpstg_untrusted_connection'
+            || preg_match('/cURL error (51|60):|certificate verify failed|did not match the requested domain/i', $response->get_error_message()) === 1;
+    }
+
+    private function getOriginOfUrl(string $url): string
+    {
+        $parts  = wp_parse_url($url);
+        $scheme = strtolower($parts['scheme'] ?? '');
+
+        return $scheme . '://' . strtolower($parts['host'] ?? '') . ':' . ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
     }
 }

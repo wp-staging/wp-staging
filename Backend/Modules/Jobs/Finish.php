@@ -14,6 +14,8 @@ use WPStaging\Staging\Sites;
 use WPStaging\Framework\Traits\EventLoggerTrait;
 use WPStaging\Framework\Utils\Urls;
 use WPStaging\Staging\Jobs\StagingSiteCreate;
+use WPStaging\Staging\Service\StagingSitePermalinkNotice;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 
 
 
@@ -68,7 +70,7 @@ class Finish extends Job
             "percentage"    => 100,
         ];
 
-        $processType    = EventLoggerConst::PROCESS_PREFIX_CLONE;
+        $processType   = EventLoggerConst::PROCESS_PREFIX_CLONE;
         $successMessage = "Staging site successfully created";
         switch ($this->options->mainJob) {
             case Job::STAGING:
@@ -88,6 +90,14 @@ class Finish extends Job
         }
 
         do_action(StagingSiteCreate::ACTION_CLONING_COMPLETE, $this->options);
+
+        if (in_array($this->options->mainJob, [Job::STAGING, Job::RESET], true)) {
+            $this->log('Finish: Checking the permalinks of the staging site.');
+            $return['permalinkNotice'] = WPStaging::make(StagingSitePermalinkNotice::class)->getNotice(
+                WPStaging::make(StagingSitePermalinks::class)->checkAndRecordPermalinks($this->clone),
+                $return['url']
+            );
+        }
 
         $this->announceLegacyJobStopped(JobTransientCache::STATUS_SUCCESS);
 

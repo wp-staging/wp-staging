@@ -85,7 +85,7 @@ if (!empty($uploadDir['basedir'])) {
                                 <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
                                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                             </svg>
-                            <?php esc_html_e('Configure', 'wp-staging'); ?>
+                            <?php /* translators: same word as quoted in 'Click on "Configure" to set up and activate the storage provider first.' */ echo esc_html_x('Configure', 'button that opens the cloud storage settings', 'wp-staging'); ?>
                         </span>
                         <?php endif; ?>
                     </div>
@@ -176,7 +176,7 @@ if (!empty($uploadDir['basedir'])) {
                     <a href="<?php echo esc_url($upgradeLink); ?>" target="_blank" class="wpstg-upgrade-btn !wpstg-p-0"><?php esc_html_e('Upgrade', 'wp-staging'); ?></a>
                 <?php } else { ?>
                     <a href="javascript:void(0)" class="wpstg-configure-btn dark:wpstg-text-blue-400 dark:hover:wpstg-text-blue-300 wpstg-text-sm" data-id="<?php echo esc_attr($storage['id']); ?>">
-                        <?php echo esc_html__('Configure', 'wp-staging'); ?>
+                        <?php /* translators: same word as quoted in 'Click on "Configure" to set up and activate the storage provider first.' */ echo esc_html_x('Configure', 'button that opens the cloud storage settings', 'wp-staging'); ?>
                     </a>
                 <?php } ?>
             </div>

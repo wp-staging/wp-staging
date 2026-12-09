@@ -5,6 +5,7 @@ namespace WPStaging\Framework\Analytics;
 use Throwable;
 use WPStaging\Backup\Exceptions\MissingBackupPartException;
 use WPStaging\Backup\Exceptions\TableLockGivenUpException;
+use WPStaging\Backup\Exceptions\UntrustedConnectionException;
 use WPStaging\Framework\Job\Exception\DiskNotWritableException;
 use WPStaging\Framework\Job\Exception\FileSizeLimitException;
 use WPStaging\Framework\Job\Exception\FileValidationException;
@@ -36,6 +37,7 @@ class ErrorCode
     const TABLE_LOCK_GIVEN_UP = 'table_lock_given_up';
     const WORKER_STOPPED      = 'worker_stopped';
     const JOB_DATA_LOST       = 'job_data_lost';
+    const UNTRUSTED_CONNECTION = 'untrusted_connection';
 
 
 
@@ -50,15 +52,16 @@ class ErrorCode
 
 
     private static $exceptionMap = [
-        MissingBackupPartException::class => self::BACKUP_PART_MISSING,
-        TableLockGivenUpException::class  => self::TABLE_LOCK_GIVEN_UP,
-        DiskNotWritableException::class   => self::DISK_FULL,
-        FileSizeLimitException::class     => self::FILE_SIZE_LIMIT,
-        FileValidationException::class    => self::FILE_VALIDATION,
-        ProcessLockedException::class     => self::PROCESS_LOCKED,
-        TaskHealthException::class        => self::TASK_HEALTH,
-        ThresholdException::class         => self::THRESHOLD_EXCEEDED,
-        JobDataLostException::class       => self::JOB_DATA_LOST,
+        MissingBackupPartException::class   => self::BACKUP_PART_MISSING,
+        TableLockGivenUpException::class    => self::TABLE_LOCK_GIVEN_UP,
+        UntrustedConnectionException::class => self::UNTRUSTED_CONNECTION,
+        DiskNotWritableException::class     => self::DISK_FULL,
+        FileSizeLimitException::class       => self::FILE_SIZE_LIMIT,
+        FileValidationException::class      => self::FILE_VALIDATION,
+        ProcessLockedException::class       => self::PROCESS_LOCKED,
+        TaskHealthException::class          => self::TASK_HEALTH,
+        ThresholdException::class           => self::THRESHOLD_EXCEEDED,
+        JobDataLostException::class         => self::JOB_DATA_LOST,
     ];
 
 

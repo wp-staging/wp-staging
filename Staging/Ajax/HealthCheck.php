@@ -2,10 +2,12 @@
 
 namespace WPStaging\Staging\Ajax;
 
+use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Component\AbstractTemplateComponent;
 use WPStaging\Framework\Facades\Sanitize;
 use WPStaging\Framework\Hosting\StagingSiteHttpDetector;
 use WPStaging\Framework\TemplateEngine\TemplateEngine;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 
 
 
@@ -41,6 +43,9 @@ class HealthCheck extends AbstractTemplateComponent
 
         $health      = $this->stagingSiteHttpDetector->checkStagingSite($cloneId, true);
         $isPostponed = $health === StagingSiteHttpDetector::HEALTH_POSTPONED;
+        if (!$isPostponed) {
+            WPStaging::make(StagingSitePermalinks::class)->recheckPermalinksThatDidNotWork($cloneId);
+        }
 
         wp_send_json_success([
             'health'    => $isPostponed ? StagingSiteHttpDetector::HEALTH_UNKNOWN : $health,

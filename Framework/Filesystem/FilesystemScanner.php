@@ -371,7 +371,17 @@ class FilesystemScanner extends AbstractFilesystemScanner
 
     private function computeRelativePathFromRoot(string $normalizedPath): string
     {
-        return str_replace($this->filesystem->normalizePath($this->rootPath, true), '', $normalizedPath);
+        $rootPath = $this->filesystem->normalizePath($this->rootPath, true);
+        return strpos($normalizedPath, $rootPath) === 0 ? substr($normalizedPath, strlen($rootPath)) : $normalizedPath;
+    }
+
+
+
+
+
+    protected function logSkippedName(string $path)
+    {
+        $this->logger->warning(sprintf('%s: Skipped "%s". Its name contains "::" or "\\".', esc_html($this->logTitle), esc_html($path)));
     }
 
 
@@ -525,10 +535,8 @@ class FilesystemScanner extends AbstractFilesystemScanner
 
     protected function enqueueEmptyDirectory(string $path, string $link = '')
     {
-        $normalizedPath = $this->filesystem->normalizePath($path, true);
-        $rootPath       = $this->filesystem->normalizePath($this->rootPath, true);
-        $relativePath   = str_replace($rootPath, '', $normalizedPath);
-        $relativePath   = $this->replaceEOLsWithPlaceholders($relativePath);
+        $relativePath = $this->computeRelativePathFromRoot($this->filesystem->normalizePath($path, true));
+        $relativePath = $this->replaceEOLsWithPlaceholders($relativePath);
 
         $this->scannerDto->incrementDiscoveredFiles();
         $this->scannerDto->incrementDiscoveredFilesByCategory($this->currentPathScanning);

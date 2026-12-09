@@ -251,4 +251,12 @@ $isCalledFromIndex = true;
             <?php include WPSTG_VIEWS_DIR . 'staging/_partials/auto-login-pro-cta.php'; ?>
         </div>
     <?php endif; ?>
+
+    <template id="wpstg-backup-creation-template">
+        <?php
+        $isBackupProcessScreen = true;
+        include WPSTG_VIEWS_DIR . 'staging/modal/create-process.php';
+        unset($isBackupProcessScreen);
+        ?>
+    </template>
 </div>

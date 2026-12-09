@@ -77,6 +77,12 @@ class ListableStagingSite
 
 
 
+    public $permalinks = '';
+
+
+
+
+
 
 
     public $createdBy;

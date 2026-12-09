@@ -41,14 +41,6 @@ class NewsfeedValidator
             }
         }
 
- 
-        if (isset($data['video']) && is_array($data['video']) && !empty($data['video']['vimeo_id'])) {
- 
-        } elseif (isset($data['video']) && !is_array($data['video'])) {
-            debug_log('Newsfeed validation failed: video must be an array');
-            return false;
-        }
-
         return true;
     }
 }

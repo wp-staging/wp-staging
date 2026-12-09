@@ -18,6 +18,7 @@ use WPStaging\Framework\Utils\Urls;
 use WPStaging\Staging\CloneOptions;
 use WPStaging\Staging\FirstRun;
 use WPStaging\Staging\Service\StagingSetup;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 use WPStaging\Staging\Sites;
 use WPStaging\Staging\Tasks\DatabaseAdjustmentTask;
 use WPStaging\Vendor\Psr\Log\LoggerInterface;
@@ -95,10 +96,9 @@ class UpdateOptionsInOptionsTableTask extends DatabaseAdjustmentTask
         }
 
         $updateOrInsert = [
-            'wpstg_is_staging_site'       => 'true',
-            'wpstg_rmpermalinks_executed' => ' ',
-            'blog_public'                 => 0,
-            FirstRun::FIRST_RUN_KEY       => 'true',
+            'wpstg_is_staging_site' => 'true',
+            'blog_public'           => 0,
+            FirstRun::FIRST_RUN_KEY => 'true',
         ];
 
         $jobType      = $this->jobDataDto->getJobType();
@@ -116,17 +116,14 @@ class UpdateOptionsInOptionsTableTask extends DatabaseAdjustmentTask
             $updateOrInsert[CloneOptions::WPSTG_CLONE_SETTINGS_KEY] = serialize((object) $cloneOptions);
         }
 
-        if ($this->jobDataDto->getIsKeepPermalinks()) {
+        $updateOrInsert['rewrite_rules'] = '';
 
+        if (!$this->jobDataDto->getIsKeepPermalinks() && !$this->jobDataDto->getIsUpdateJob()) {
+            $updateOrInsert['permalink_structure'] = '';
+        }
 
-
-
-
-
+        if ($this->jobDataDto->getIsKeepPermalinks() || $this->jobDataDto->getIsUpdateOrResetJob()) {
             $updateOrInsert['wpstg_rmpermalinks_executed'] = 'true';
-        } else {
-            $updateOrInsert['rewrite_rules'] = null;
-            $updateOrInsert['permalink_structure'] = ' ';
         }
 
  
@@ -188,6 +185,8 @@ class UpdateOptionsInOptionsTableTask extends DatabaseAdjustmentTask
 
         if ($jobType === StagingSetup::JOB_NEW_STAGING_SITE) {
             $toDelete[] = BackupRetentionHandler::OPTION_BACKUPS_RETENTION;
+            $toDelete[] = 'wpstg_resave_permalinks_executed';
+            $toDelete[] = StagingSitePermalinks::SWITCH_OPTION_NAME;
         }
 
         $this->deleteOptions($toDelete);
