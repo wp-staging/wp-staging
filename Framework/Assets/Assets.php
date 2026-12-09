@@ -23,7 +23,6 @@ use WPStaging\Framework\Analytics\AnalyticsConsent;
 use WPStaging\Framework\Facades\Hooks;
 use WPStaging\Framework\Notices\Notices;
 use WPStaging\Framework\Notices\CliIntegrationNotice;
-use WPStaging\Framework\Newsfeed\NewsfeedProvider;
 use WPStaging\Framework\Rest\Rest;
 use WPStaging\Framework\Settings\DarkMode;
 use WPStaging\Staging\Service\StagingEngine;
@@ -357,7 +356,6 @@ class Assets
             'analyticsConsentDeny'              => esc_url($this->analyticsConsent->getConsentLink(false)),
             'analyticsConsentLater'             => esc_url($this->analyticsConsent->getRemindMeLaterConsentLink()),
             'storageLabels'                     => Providers::STORAGE_LABELS,
-            'pluginVersion'                     => WPStaging::getVersion(),
             'isPro'                             => WPStaging::isPro(),
             'isDeveloperOrHigherLicense'        => WPStaging::make(CliIntegrationNotice::class)->isDeveloperOrHigherLicense(),
             'isExpiredDeveloperOrHigherLicense' => WPStaging::make(CliIntegrationNotice::class)->isExpiredDeveloperOrHigherLicense(),
@@ -367,10 +365,7 @@ class Assets
             'licenseUpgradeUrl'                 => $this->getLicenseUpgradeUrl(),
             'licenseRenewalUrl'                 => $this->getLicenseRenewalUrl(),
             'pricingUrl'                        => Language::getUpgradeUrl('plugin_upsell'),
-            'proFeaturesUrl'                    => Language::addClientAttribution(Language::localizeUrl('https://wp-staging.com/pro-features/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=pro_features')),
             'checkoutFallbackUrl'               => Language::localizeCheckoutUrl('https://wp-staging.com/checkout/?nocache=true&download_id=11'),
-            'newsfeedData'                      => $this->getNewsfeedDataForJs(),
-            'isNewUser'                         => $this->isNewUser(),
             'maxFailedRetries'                  => apply_filters(self::FILTER_TESTS_MAXIMUM_RETRIES, 10),
             'i18n'                              => $this->i18n->getTranslations(),
             'isCloneable'                       => (new SiteInfo())->isCloneable(),
@@ -449,37 +444,6 @@ class Assets
         $limit = min($maxPostSize > 0 ? $maxPostSize : PHP_INT_MAX, $uploadMaxFileSize > 0 ? $uploadMaxFileSize : PHP_INT_MAX) * 0.90;
 
         return (int)max($lowerLimit, min($limit, $upperLimit));
-    }
-
-
-
-
-    private function getNewsfeedDataForJs()
-    {
-        try {
- 
-            $provider = WPStaging::make(NewsfeedProvider::class);
-            return $provider->getNewsfeedData();
-        } catch (\Exception $e) {
-            return null;
-        }
-    }
-
-
-
-
-
-
-
-
-
-
-
-    private function isNewUser(): bool
-    {
-        $upgradedFromOption = WPStaging::isPro() ? 'wpstgpro_version_upgraded_from' : 'wpstg_version_upgraded_from';
-
-        return empty(get_option($upgradedFromOption, ''));
     }
 
 

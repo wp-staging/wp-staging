@@ -102,15 +102,16 @@ class ValidateBackupTask extends BackupTask implements ExtractorTaskInterface
             $totalFilesProcessed = $this->currentTaskDto->totalFilesExtracted + $this->currentTaskDto->totalFilesSkipped;
             if ($totalFilesProcessed !== $this->stepsDto->getTotal()) {
  
-                $this->logger->error(sprintf(
+                $message = sprintf(
                     'Expected to validate %d files in Backup, but processed %d instead (extracted: %d, skipped: %d).',
                     $this->stepsDto->getTotal(),
                     $totalFilesProcessed,
                     $this->currentTaskDto->totalFilesExtracted,
                     $this->currentTaskDto->totalFilesSkipped
-                ));
+                );
+                $this->logger->error($message);
                 $this->setCurrentTaskDto($this->currentTaskDto);
-                return $this->generateResponse(false);
+                throw new RuntimeException($message);
             }
 
             if ($this->currentTaskDto->totalFilesSkipped > 0) {

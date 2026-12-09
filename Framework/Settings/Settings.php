@@ -43,7 +43,7 @@ class Settings
         'unInstallOnDelete'        => 'sanitizeBool',
         'optimizer'                => 'sanitizeBool',
         'disableAdminLogin'        => 'sanitizeBool',
-        'keepPermalinks'           => 'sanitizeBool',
+        'keepPermalinks'           => 'sanitizeString',
         'debugMode'                => 'sanitizeBool',
         'enableBackupBeforeUpdate' => 'sanitizeBool',
         'recordJobHistory'         => 'sanitizeBool',
@@ -310,6 +310,10 @@ class Settings
                 $val            = $this->sanitize->$sanitizeMethod($val);
             }
 
+            if ($key === 'keepPermalinks' && !in_array($val, [SettingsDTO::PERMALINKS_SAME_AS_LIVE_SITE, SettingsDTO::PERMALINKS_PLAIN], true)) {
+                $val = SettingsDTO::PERMALINKS_AUTOMATIC;
+            }
+
             $sanitized[$key] = wp_filter_nohtml_kses($val);
         }
 
@@ -484,8 +488,9 @@ class Settings
  
  
  
-        if ($isStagingSite) {
-            $data['enableBackupBeforeUpdate'] = WPStaging::make(UpdateProtectionSettings::class)->isEnabled() ? '1' : '0';
+        $updateProtection = new UpdateProtectionSettings($this->siteInfo);
+        if (!$updateProtection->isAvailableHere()) {
+            $data['enableBackupBeforeUpdate'] = $updateProtection->isEnabled() ? '1' : '0';
 
             return $showErrorToggleStagingSiteCloning;
         }

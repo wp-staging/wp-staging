@@ -4,6 +4,7 @@ namespace WPStaging\Backend\Modules\Jobs;
 
 use WPStaging\Backup\Storage\Providers;
 use WPStaging\Core\Utils\Logger;
+use WPStaging\Core\DTO\Settings;
 use WPStaging\Core\WPStaging;
 use WPStaging\Framework\Adapter\SourceDatabase;
 use WPStaging\Framework\Settings\SettingsTable;
@@ -121,6 +122,16 @@ class PreserveDataSecondStep extends JobExecutable
  
         if ($this->options->mainJob === MainJob::UPDATE && isset($this->preservedData->settings)) {
             $this->preserveStagingOption("wpstg_settings", $this->preservedData->settings, 'settings');
+        }
+
+ 
+ 
+        if (
+            $this->options->mainJob === MainJob::UPDATE
+            && isset($this->preservedData->permalinkStructure)
+            && !WPStaging::make(Settings::class)->isKeepPermalinks()
+        ) {
+            $this->preserveStagingOption('permalink_structure', $this->preservedData->permalinkStructure, 'permalink structure');
         }
 
  

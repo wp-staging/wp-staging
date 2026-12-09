@@ -13,6 +13,7 @@
  */
 
 use WPStaging\Framework\Notices\Notices;
+use WPStaging\Staging\Service\StagingSitePermalinks;
 
 ?>
 <style>
@@ -30,14 +31,19 @@ use WPStaging\Framework\Notices\Notices;
     }
 </style>
 <?php
-if (empty(get_option('permalink_structure'))) {
+$permalinkStructure     = (string)get_option('permalink_structure');
+$resultOfLiveSiteCheck = StagingSitePermalinks::getResultOfLiveSiteCheck();
+if ($permalinkStructure === '' && $resultOfLiveSiteCheck === StagingSitePermalinks::RESULT_UNSUPPORTED) {
+    $permalinksMessage = esc_html__('Your server does not serve pretty permalinks for this staging site.', 'wp-staging')
+        . ' <a href="https://wp-staging.com/docs/activate-permalinks-staging-site/" target="_blank">' . esc_html__('How to fix this', 'wp-staging') . '</a>';
+} elseif ($permalinkStructure === '') {
     $permalinksMessage = sprintf(
         esc_html__('Post name permalinks are disabled. %s', 'wp-staging'),
         '<a href="https://wp-staging.com/docs/activate-permalinks-staging-site/" target="_blank">' . esc_html__('How to activate permalinks', 'wp-staging') . '</a>'
     );
 } elseif ($this->serverVars->isApache() &&  !file_exists(get_home_path() . '.htaccess')) {
     $permalinksMessage = esc_html__('.htaccess is missing but required for permalinks! Go to Settings > Permalinks and click on Save Settings to create the .htaccess to make permalinks work!', 'wp-staging');
-} elseif (!$this->serverVars->isApache()) {
+} elseif (!$this->serverVars->isApache() && $resultOfLiveSiteCheck !== StagingSitePermalinks::RESULT_WORKING) {
     $permalinksMessage = sprintf(
         esc_html__('Permalinks are active but may not work. Please %s to find out how to make them work.', 'wp-staging'),
         '<a href="https://wp-staging.com/docs/activate-permalinks-staging-site/" target="_blank">' . esc_html__('read this article', 'wp-staging') . '</a>'

@@ -68,7 +68,7 @@ class PreserveOptionsOnUpdateTask extends DatabaseAdjustmentTask
             return $this->generateResponse();
         }
 
-        $optionsToPreserve = Hooks::applyFilters(self::FILTER_PRESERVED_OPTIONS, array_merge($this->getPreservedOptions(), [CloneOptions::WPSTG_CLONE_SETTINGS_KEY]));
+        $optionsToPreserve = Hooks::applyFilters(self::FILTER_PRESERVED_OPTIONS, array_merge($this->getPreservedOptions(), [CloneOptions::WPSTG_CLONE_SETTINGS_KEY], $this->getStagingSitePermalinkOption()));
         if (empty($optionsToPreserve)) {
             return $this->generateResponse();
         }
@@ -159,6 +159,17 @@ class PreserveOptionsOnUpdateTask extends DatabaseAdjustmentTask
             'wpstg_one-drive',
             'wpstg_pcloud',
         ];
+    }
+
+
+
+
+
+
+
+    protected function getStagingSitePermalinkOption(): array
+    {
+        return $this->jobDataDto->getIsKeepPermalinks() ? [] : ['permalink_structure'];
     }
 
 

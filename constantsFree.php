@@ -2,10 +2,10 @@
 
  
 if (!defined('WPSTG_VERSION')) {
-    define('WPSTG_VERSION', '4.24.0');
+    define('WPSTG_VERSION', '4.25.0');
 }
 
  
 if (!defined('WPSTG_COMPATIBLE')) {
-    define('WPSTG_COMPATIBLE', '7.1.5');
+    define('WPSTG_COMPATIBLE', '7.2.0');
 }

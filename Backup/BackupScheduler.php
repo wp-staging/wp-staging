@@ -13,6 +13,7 @@ use WPStaging\Core\WPStaging;
 use WPStaging\Framework\BackgroundProcessing\Queue;
 use WPStaging\Framework\Facades\Sanitize;
 use WPStaging\Framework\Job\ProcessLock;
+use WPStaging\Framework\Mails\MailSender;
 use WPStaging\Framework\Security\Capabilities;
 use WPStaging\Framework\Security\Nonce;
 use WPStaging\Backup\Storage\Providers;
@@ -133,6 +134,11 @@ class BackupScheduler
 
 
 
+    protected $mailSender;
+
+
+
+
 
     protected $cronWarningType = '';
 
@@ -148,12 +154,14 @@ class BackupScheduler
 
 
 
-    public function __construct(BackupsFinder $backupsFinder, ProcessLock $processLock, BackupDeleter $backupDeleter, Notifications $notifications)
+
+    public function __construct(BackupsFinder $backupsFinder, ProcessLock $processLock, BackupDeleter $backupDeleter, Notifications $notifications, MailSender $mailSender)
     {
         $this->backupsFinder = $backupsFinder;
         $this->processLock   = $processLock;
         $this->backupDeleter = $backupDeleter;
         $this->notifications = $notifications;
+        $this->mailSender    = $mailSender;
     }
 
 
@@ -1898,11 +1906,9 @@ class BackupScheduler
 
         $sent = false;
         try {
-            if (get_option(Notifications::OPTION_SEND_EMAIL_AS_HTML, false) === 'true') {
-                $sent = $this->notifications->sendEmailAsHTML($reportEmail, $title, $message);
-            } else {
-                $sent = $this->notifications->sendEmail($reportEmail, $title, $message);
-            }
+            $this->mailSender->setRecipient($reportEmail);
+            $this->mailSender->setAddFooter(Notifications::ENABLE_FOOTER_MESSAGE);
+            $sent = $this->mailSender->sendEmailNotification($title, $message);
         } finally {
             if (!$sent) {
                 delete_transient($fingerprintTransient);

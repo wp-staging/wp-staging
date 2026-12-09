@@ -87,6 +87,17 @@ class BackupContent
 
 
 
+
+    public function setIndexFile(string $indexFile)
+    {
+        $this->backupFile       = $indexFile;
+        $this->indexOffsetStart = 0;
+    }
+
+
+
+
+
     public function setPerPage(int $perPage)
     {
         $this->perPage = $perPage;

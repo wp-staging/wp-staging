@@ -9,6 +9,8 @@ use WPStaging\Framework\Traits\EndOfLinePlaceholderTrait;
 use WPStaging\Framework\Traits\SafeFileInfoTrait;
 use WPStaging\Framework\Utils\PluginInfo;
 
+use function WPStaging\functions\debug_log;
+
 abstract class AbstractFilesystemScanner
 {
     use EndOfLinePlaceholderTrait;
@@ -173,7 +175,7 @@ abstract class AbstractFilesystemScanner
                 continue;
             }
 
-            if ($isLink && $processLinks) {
+            if ($isLink && $processLinks && !$this->nameBreaksQueueEntry($item)) {
                 $this->processLink($item, $scanLinkDirectory);
             }
 
@@ -186,7 +188,7 @@ abstract class AbstractFilesystemScanner
                 continue;
             }
 
-            if ($isFile && !$this->skipFiles) {
+            if ($isFile && !$this->skipFiles && !$this->nameBreaksQueueEntry($item)) {
                 $this->processFile($item);
             }
 
@@ -199,7 +201,7 @@ abstract class AbstractFilesystemScanner
             }
 
             $isDir = $this->isDirSafely($item);
-            if ($isDir) {
+            if ($isDir && !$this->nameBreaksQueueEntry($item)) {
                 $this->processDirectory($item);
             }
         }
@@ -343,7 +345,7 @@ abstract class AbstractFilesystemScanner
             }
 
  
-            if ($isLink) {
+            if ($isLink || $this->nameBreaksQueueEntry($item)) {
                 continue;
             }
 
@@ -367,5 +369,28 @@ abstract class AbstractFilesystemScanner
                 $this->processFile($item, $linkPath);
             }
         }
+    }
+
+
+
+
+    private function nameBreaksQueueEntry(SplFileInfo $item): bool
+    {
+        $name = $item->getFilename();
+        if (strpos($name, self::PATH_SEPARATOR) === false && strpos($name, '\\') === false) {
+            return false;
+        }
+
+        $this->logSkippedName($item->getPathname());
+        return true;
+    }
+
+
+
+
+
+    protected function logSkippedName(string $path)
+    {
+        debug_log('WP STAGING: Skipped "' . $path . '". Its name contains "::" or "\".');
     }
 }

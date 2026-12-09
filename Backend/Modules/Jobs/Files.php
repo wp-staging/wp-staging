@@ -10,7 +10,6 @@ use WPStaging\Framework\Job\Exception\DiskNotWritableException;
 use WPStaging\Core\Utils\Logger;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\Exceptions\WPStagingException;
-use WPStaging\Framework\Filesystem\FileObject;
 use WPStaging\Framework\Filesystem\Filesystem;
 use WPStaging\Framework\Filesystem\SharedStorageLock;
 use WPStaging\Framework\Filesystem\FilesystemExceptions;
@@ -22,10 +21,7 @@ use WPStaging\Framework\SiteInfo;
 use WPStaging\Framework\Utils\Strings;
 use WPStaging\Framework\Traits\EndOfLinePlaceholderTrait;
 use WPStaging\Framework\Traits\WithUnfinishedCloneWpConfigGuard;
-
-
-
-
+use WPStaging\Framework\Analytics\Actions\AnalyticsGenericEvent;
 
 
 
@@ -48,7 +44,7 @@ class Files extends JobExecutable
 
 
 
-    private $file;
+    private $indexReader;
 
 
 
@@ -113,7 +109,7 @@ class Files extends JobExecutable
 
         WPStaging::make(SharedStorageLock::class)->dropCachedCopyOfFile($filePath);
         if (is_file($filePath)) {
-            $this->file = new FileObject($filePath, 'r');
+            $this->indexReader = new FilesIndexReader($filePath, $this->options->fileOffset ?? 0);
         } elseif ($this->options->totalFiles !== 0) {
             $this->returnException(sprintf('Fatal Error: Files - File: %s is missing! Either the file was deleted after directory scanning or there is a permission issue with the file system.', $filePath));
         }
@@ -179,6 +175,7 @@ class Files extends JobExecutable
     {
  
         if ($this->isFinished()) {
+            $this->confirmArrivedFiles();
             $this->symlinkUploadFolder();
             $this->log("Copying files finished");
             $this->prepareResponse(true, false);
@@ -333,28 +330,30 @@ class Files extends JobExecutable
             return false;
         }
 
+        if ($this->indexReader === null) {
+            $this->options->isIndexFinished = true;
+            return true;
+        }
+
         $this->guardStagingSiteRootBeforeFilesArrive();
 
         if (empty($this->options->copiedFiles)) {
             $this->options->copiedFileSize = 0;
         }
 
- 
-        $this->file->seek($this->options->copiedFiles + 1);
-
-        $this->file->setFlags(FileObject::DROP_NEW_LINE);
-
         for ($i = 0; $i < $this->maxFilesPerRun; $i++) {
-            $file = trim($this->file->readAndMoveNext());
+            $file = $this->indexReader->readNext();
 
-            if ($file === '') {
-                $this->stopWhenFileListEndsBeforeTotalFiles();
+            if ($file === null) {
+                $this->options->isIndexFinished = true;
                 break;
             }
 
             $this->options->copiedFiles++;
             $this->copyFile($this->replacePlaceholdersWithEOLs($file));
         }
+
+        $this->options->fileOffset = $this->indexReader->getCursor();
 
         $totalFiles = $this->options->copiedFiles;
  
@@ -398,39 +397,55 @@ class Files extends JobExecutable
 
     private function isFinished()
     {
-        return
-            !$this->isRunning() ||
-            ($this->options->copiedFiles >= $this->options->totalFiles && !$this->hasFileListEntryAtLine($this->options->copiedFiles + 1));
+        return !$this->isRunning() || !empty($this->options->isIndexFinished) || ((int)$this->options->totalFiles === 0 && !$this->indexListsAnyFile());
     }
 
 
 
 
 
-
-    private function hasFileListEntryAtLine(int $line): bool
+    private function indexListsAnyFile(): bool
     {
-        if ($this->file === null) {
-            return false;
-        }
-
-        $this->file->seek($line);
-
-        return trim($this->file->readAndMoveNext()) !== '';
+        return $this->indexReader !== null && (new FilesIndexReader($this->getFilesIndexCacheFilePath()))->readNext() !== null;
     }
 
 
 
 
-    private function stopWhenFileListEndsBeforeTotalFiles()
+
+    private function confirmArrivedFiles()
     {
-        if ($this->options->copiedFiles >= $this->options->totalFiles) {
-            return;
+        if ($this->options->copiedFiles < $this->options->totalFiles) {
+            $this->stopForShortCopy(sprintf('Fatal Error: Files - The file list holds fewer files than the %d the scan counted, so the staging site would miss files. Please start again.', $this->options->totalFiles));
         }
 
-        $message = sprintf('Fatal Error: Files - The file list holds fewer files than the %d the scan counted, so the staging site would miss files. Please start again.', $this->options->totalFiles);
+        if (!empty($this->options->failedFiles)) {
+            $this->stopForShortCopy(sprintf('Fatal Error: Files - %d of %d files did not arrive at the staging site. Please start again.', $this->options->failedFiles, $this->options->copiedFiles));
+        }
+    }
+
+
+
+
+
+    private function stopForShortCopy(string $message)
+    {
         $this->log($message, Logger::TYPE_ERROR);
+        AnalyticsGenericEvent::logEvent('clone_files_short', 'staging', [
+            'expected' => (int)$this->options->totalFiles,
+            'read'     => (int)$this->options->copiedFiles,
+            'failed'   => (int)($this->options->failedFiles ?? 0),
+        ]);
         $this->returnException($message);
+    }
+
+
+
+
+    private function countFailedFile(): bool
+    {
+        $this->options->failedFiles = ($this->options->failedFiles ?? 0) + 1;
+        return false;
     }
 
 
@@ -478,7 +493,7 @@ class Files extends JobExecutable
  
         if (!$this->filesystem->isReadableFile($file)) {
             $this->log("Can't read file {$file}", Logger::TYPE_WARNING);
-            return true;
+            return $this->countFailedFile();
         }
 
  
@@ -493,7 +508,7 @@ class Files extends JobExecutable
  
         if (($destination = $this->getDestination($file, $basePath, $isContent)) === false) {
             $this->log("Can't get the destination of {$file}", Logger::TYPE_WARNING);
-            return false;
+            return $this->countFailedFile();
         }
 
         if ($file === $destination) {
@@ -503,7 +518,7 @@ class Files extends JobExecutable
 
  
         if ($fileSize >= $this->settings->batchSize && !$this->isStagingSiteRootWpConfig($destination)) {
-            return $this->countCopiedBytes($this->copyBig($file, $destination, $this->settings->batchSize), $fileSize);
+            return $this->countCopiedBytes($this->copyBig($file, $destination, $this->settings->batchSize), $fileSize) || $this->countFailedFile();
         }
 
  
@@ -519,7 +534,11 @@ class Files extends JobExecutable
             }
         } catch (RuntimeException $ex) {
             $this->log('Files: ' . $ex->getMessage(), Logger::TYPE_ERROR);
-            return false;
+            return $this->countFailedFile();
+        }
+
+        if (!file_exists($destination) || is_dir($file) !== is_dir($destination)) {
+            return $this->countFailedFile();
         }
 
         $this->setDirPermissions($destination);

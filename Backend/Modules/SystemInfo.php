@@ -329,7 +329,7 @@ class SystemInfo
             return $output;
         }
 
-        $output .= PHP_EOL . $this->info("Network Sites:", count($networkSites)) . PHP_EOL;
+        $output .= PHP_EOL . $this->info("Network Sites:", (string)count($networkSites)) . PHP_EOL;
         foreach ($networkSites as $site) {
             $siteDetails = get_blog_details($site->blog_id);
             if (!$siteDetails) {

@@ -25,6 +25,19 @@ class Settings
 
 
 
+
+
+    const PERMALINKS_AUTOMATIC = '';
+
+ 
+    const PERMALINKS_SAME_AS_LIVE_SITE = '1';
+
+ 
+    const PERMALINKS_PLAIN = 'plain';
+
+
+
+
     protected $_raw;
 
 
@@ -328,7 +341,12 @@ class Settings
 
     public function isKeepPermalinks(): bool
     {
-        return $this->keepPermalinks === '1';
+        return $this->keepPermalinks === self::PERMALINKS_SAME_AS_LIVE_SITE;
+    }
+
+    public function isPlainPermalinks(): bool
+    {
+        return $this->keepPermalinks === self::PERMALINKS_PLAIN;
     }
 
 

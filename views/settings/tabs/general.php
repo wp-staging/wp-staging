@@ -13,6 +13,7 @@ use WPStaging\Notifications\Notifications;
 use WPStaging\Framework\Adapter\Directory;
 use WPStaging\Framework\BackgroundProcessing\Queue;
 use WPStaging\Backup\Service\UpdateProtectionSettings;
+use WPStaging\Staging\Service\StagingSitePermalinkNotice;
 
 $directory = WPStaging::make(Directory::class);
 ?>
@@ -242,7 +243,7 @@ $directory = WPStaging::make(Directory::class);
                                                     <?php echo esc_html__('This reduces backup size by up to 60%, making it especially useful for large databases.', 'wp-staging'); ?>
                                                 </span>
                                             </span>
-                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('compress_backups')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('compress_backups')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         </div>
                                     </div>
                                     <div class="wpstg-settings-field-input">
@@ -384,7 +385,7 @@ $directory = WPStaging::make(Directory::class);
                                             </span>
                                         </span>
                                         <?php if (!defined('WPSTGPRO_VERSION')) : ?>
-                                        <a href="<?php echo esc_url(Language::getUpgradeUrl('slack_notifications')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                        <a href="<?php echo esc_url(Language::getUpgradeUrl('slack_notifications')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -438,25 +439,29 @@ $directory = WPStaging::make(Directory::class);
                                     <div>
                                         <div class="wpstg-settings-field-header">
                                             <span class="wpstg-settings-field-label">
-                                                <?php echo esc_html__("Keep Permalinks", "wp-staging"); ?>
+                                                <?php echo esc_html__("Staging Site Permalinks", "wp-staging"); ?>
                                             </span>
                                             <span class="wpstg--tooltip wpstg-settings-field-tooltip wpstg-icon-info" tabindex="0" role="group" aria-label="<?php esc_attr_e('Info', 'wp-staging'); ?>">
                                                 <span class="wpstg--tooltiptext wpstg-settings-field-description">
                                                     <?php
                                                     echo wp_kses_post(sprintf(
                                                         __(
-                                                            'Use on the staging site the same permalink structure and do not set permalinks to plain structure. <br/>Read more: <a href="%1$s" target="_blank">Permalink Settings</a> ',
+                                                            'Automatic gives a new staging site the permalinks of the live site when your server serves them there, and plain links when not. Same as live site always uses the live site\'s permalinks. Plain always uses plain links. <br/>Read more: <a href="%1$s" target="_blank">Permalink Settings</a> ',
                                                             'wp-staging'
                                                         ),
-                                                        'https://wp-staging.com/docs/activate-permalinks-staging-site/'
+                                                        StagingSitePermalinkNotice::DOCS_URL
                                                     )); ?>
                                                 </span>
                                             </span>
-                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('keep_permalinks')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('keep_permalinks')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         </div>
                                     </div>
-                                    <div class="wpstg-settings-field-input">
-                                        <?php Toggle::render('wpstg-keep-permalinks', 'wpstg-keep-permalinks', 'false', false, ['classes' => 'wpstg-settings-field', 'isDisabled' => true]); ?>
+                                    <div class="wpstg-settings-field-input wpstg-select">
+                                        <select id="wpstg-keep-permalinks" class="wpstg-settings-field" disabled>
+                                            <option><?php esc_html_e('Plain', 'wp-staging'); ?></option>
+                                            <option><?php esc_html_e('Automatic', 'wp-staging'); ?></option>
+                                            <option><?php esc_html_e('Same as live site', 'wp-staging'); ?></option>
+                                        </select>
                                     </div>
                                 </div>
 
@@ -475,7 +480,7 @@ $directory = WPStaging::make(Directory::class);
                                                     )); ?>
                                                 </span>
                                             </span>
-                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('access_permissions')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('access_permissions')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         </div>
                                     </div>
                                     <div class="wpstg-settings-field-input wpstg-select wpstg-multi-select">
@@ -507,7 +512,7 @@ $directory = WPStaging::make(Directory::class);
                                                     )); ?>
                                                 </span>
                                             </span>
-                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('staging_access_users')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('staging_access_users')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         </div>
                                     </div>
                                     <div class="wpstg-settings-field-input">
@@ -529,7 +534,7 @@ $directory = WPStaging::make(Directory::class);
                                                     )); ?>
                                                 </span>
                                             </span>
-                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('staging_access_ips')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('staging_access_ips')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         </div>
                                     </div>
                                     <div class="wpstg-settings-field-input">
@@ -542,7 +547,7 @@ $directory = WPStaging::make(Directory::class);
                                             <label class="wpstg-settings-field-label">
                                                 <?php echo esc_html__("Admin Bar Background Color", "wp-staging"); ?>
                                             </label>
-                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('admin_bar_color')); ?>" target="_blank" rel="noopener" class="wpstg-button danger wpstg-banner-button"><?php esc_html_e('Upgrade Now', 'wp-staging');?></a>
+                                            <a href="<?php echo esc_url(Language::getUpgradeUrl('admin_bar_color')); ?>" target="_blank" rel="noopener" class="wpstg-badge-pro wpstg-no-underline"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
                                         </div>
                                     </div>
                                     <div class="wpstg-settings-field-input">

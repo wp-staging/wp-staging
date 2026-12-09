@@ -14,6 +14,7 @@ use WPStaging\Framework\Hosting\StagingSiteHttpDetector;
 use WPStaging\Framework\Language\Language;
 use WPStaging\Framework\TemplateEngine\TemplateEngine;
 use WPStaging\Staging\Dto\StagingSiteDto;
+use WPStaging\Staging\Service\StagingSitePermalinkNotice;
 
 $stagingSiteElementId   = empty($stagingSiteItem->directoryName) ? $stagingSiteItem->cloneName : $stagingSiteItem->directoryName;
 $isStagingSiteUnhealthy = $stagingSiteItem->health === StagingSiteHttpDetector::HEALTH_UNHEALTHY;
@@ -27,6 +28,7 @@ $diagnoseHeadings       = [
 ];
 $diagnoseHeading        = $diagnoseHeadings[$diagnostics['reason'] ?? ''] ?? __('Staging site "%s" isn\'t responding', 'wp-staging');
 $isUnfinishedWithFilesMissing = $isStagingSiteBroken && ($diagnostics['reason'] ?? '') === StagingSiteHttpDetector::REASON_FILES_MISSING;
+$permalinkNotice        = \WPStaging\Core\WPStaging::make(StagingSitePermalinkNotice::class)->getNotice($stagingSiteItem->permalinks, $stagingSiteItem->url);
 
 ?>
 
@@ -169,6 +171,40 @@ $isUnfinishedWithFilesMissing = $isStagingSiteBroken && ($diagnostics['reason'] 
             </div>
         </div>
     </div>
+
+    <?php if ($permalinkNotice['type'] === StagingSitePermalinkNotice::TYPE_PROBLEM) : ?>
+    <p class="wpstg-clone-permalinks wpstg-m-0 wpstg-text-sm wpstg-text-amber-700 dark:wpstg-text-amber-300">
+        <?php echo esc_html($permalinkNotice['text']); ?>
+        <button type="button" aria-haspopup="dialog" class="wpstg--diagnose--staging-site wpstg-btn wpstg-btn-sm wpstg-btn-ghost" data-content=".wpstg-permalink-fix-content" data-clone-id="<?php echo esc_attr($stagingSiteItem->cloneId); ?>" data-close="<?php esc_attr_e('Close', 'wp-staging'); ?>">
+            <?php esc_html_e('How to fix this', 'wp-staging'); ?>
+        </button>
+    </p>
+    <div class="wpstg-permalink-fix-content" data-clone-id="<?php echo esc_attr($stagingSiteItem->cloneId); ?>" hidden>
+        <div class="wpstg-text-left">
+            <h2 class="wpstg-text-xl wpstg-font-bold wpstg-text-slate-900 dark:wpstg-text-slate-100"><?php echo esc_html(sprintf(__('Pretty permalinks for "%s"', 'wp-staging'), $stagingSiteItem->siteName)); ?></h2>
+            <p class="wpstg-mt-3 wpstg-text-sm wpstg-text-slate-500 dark:wpstg-text-slate-400"><?php echo esc_html($permalinkNotice['advice']); ?></p>
+            <?php if ($permalinkNotice['rule'] !== '') : ?>
+                <div class="wpstg-mt-3">
+                    <?php
+                    $snippetId    = 'wpstg-permalink-nginx-rule-' . $stagingSiteItem->cloneId;
+                    $snippetLines = array_map(function ($ruleLine) {
+                        return [[$ruleLine, 'plain']];
+                    }, explode("\n", $permalinkNotice['rule']));
+                    require WPSTG_VIEWS_DIR . 'backup/partials/code-snippet.php';
+                    ?>
+                </div>
+            <?php endif; ?>
+            <p class="wpstg-mt-3 wpstg-text-sm">
+                <a href="<?php echo esc_url(StagingSitePermalinkNotice::DOCS_URL); ?>" target="_blank" rel="noopener noreferrer" class="wpstg-font-medium wpstg-text-blue-600 hover:wpstg-text-blue-700"><?php esc_html_e('Read the guide', 'wp-staging'); ?></a>
+            </p>
+        </div>
+    </div>
+    <?php elseif ($permalinkNotice['type'] === StagingSitePermalinkNotice::TYPE_UPGRADE) : ?>
+    <p class="wpstg-clone-permalinks wpstg-m-0 wpstg-text-sm wpstg-text-slate-500 dark:wpstg-text-slate-400">
+        <?php echo esc_html($permalinkNotice['text']); ?>
+        <a href="<?php echo esc_url(Language::getUpgradeUrl('keep_permalinks')); ?>" target="_blank" rel="noopener" class="wpstg-badge wpstg-badge-pro"><?php esc_html_e('Pro', 'wp-staging'); ?></a>
+    </p>
+    <?php endif; ?>
 
     <div class="wpstg-staging-info">
         <ul class="wpstg-u-m-0">

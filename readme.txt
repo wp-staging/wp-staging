@@ -6,8 +6,8 @@ License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Tags: backup, wordpress backup, restore, move, transfer
 Requires at least: 3.6
-Tested up to: 7.1
-Stable tag: 4.24.0
+Tested up to: 7.2
+Stable tag: 4.25.0
 Requires PHP: 7.0
 
 WordPress backup plugin: backups, restore & migration in minutes. Clone or duplicate your site, test updates on a staging copy. 100% unit-tested.
@@ -283,32 +283,30 @@ The features below are available in [WP STAGING | PRO](https://wp-staging.com/ba
 
 == Changelog ==
 
-= 4.24.0 =
-* New: Push single plugins, themes and database tables with Remote Sync and keep everything else on the remote site. (Pro)
-* Enh: An encrypted backup hides its contents, file list, source site and size until its password is entered. (Pro)
-* Enh: Offer a new backup in background when a hosting security check stops a backup.
-* Enh: Give each staging site its own W3 Total Cache instance ID when it is created or reset, so it stops sharing cached data with production.
-* Enh: Retired the Next-Gen engine rollback and its outdated warning about staging sites.
-* Enh: The plugin package now includes its GPL license file.
-* UX: A failed staging create, push or action now ends in the redesigned error dialog, with its log one click away.
-* UX: The changelog card on the WP STAGING pages shows the release summary below its header, so the date, the Pro feature count and View Details no longer break across lines, and the knowledge card beside it has the same header and height.
+= 4.25.0 =
+* Enh: A new staging site gets the permalinks of the live site when the server serves them in its folder, and plain links with the missing server rule when not. (Pro)
+* Enh: Restore an encrypted backup with the standalone restore tool after unlocking it with its password. (Pro)
+* Enh: Stop a staging site clone with an error when copied files do not arrive at the staging site.
+* UX: Remove the What's New modal that reopened after every plugin update.
+* UX: Show backup creation progress in stages, with one count of the files and tables backed up that never falls back to 0%, its percentage and a folded log.
 * Security: This release includes security hardening. Updating is strongly recommended.
-* Fix: Staging, push, restore and uploads no longer lose or corrupt files on hosts that run PHP on several servers sharing one network storage, such as Elementor Hosting.
-* Fix: Copy tables with mixed character sets on a Next-Gen push from an external database without stopping or turning text into question marks. (Pro)
-* Fix: Next-Gen staging now honors full-path file exclusions, so a new staging site no longer receives the object-cache.php, db.php and advanced-cache.php drop-ins.
-* Fix: Keep Action Scheduler enabled on staging sites created or updated with a Personal or Business license. (Pro)
-* Fix: Keep WooCommerce scheduled actions running on a staging site unless they were turned off for that site. (Pro)
-* Fix: Keep the email, WooCommerce scheduler and cloning settings of a staging site when it is updated or a backup is restored onto it. (Pro)
-* Fix: The shared link of a Super Admin temporary login signs in as a network Super Admin. (Pro)
-* Fix: Stop Remote Sync pull wait tasks immediately and run cancel cleanup when a pull is cancelled. (Pro)
-* Fix: Hide the WP Staging menu from users who may not manage the plugin.
-* Fix: Translated words keep the space between them in every language.
-* Plus 1 more fix.
+* Fix: A failed storage connection test now shows the redesigned error dialog. (Pro)
+* Fix: A staging site keeps its links after an update.
+* Fix: Added a Skip backup button to the Update Protection panel that starts the update straight away, without waiting for the backup to stop.
+* Fix: Finish a backup when the database user lacks the LOCK TABLES privilege, as it did before version 6.18.0.
+* Fix: In translated languages, the cloud storage Configure buttons no longer read "Confirm", and the pCloud and OneDrive settings no longer name Dropbox and Google Drive. (Pro)
+* Fix: Label the Update Protection switch in the update panel with the setting's name, so a switch that is on no longer reads as "Disable update protection".
+* Fix: Send scheduled backup report emails through the installed SMTP plugin when the WP STAGING Optimizer is enabled
+* Fix: Send the HTTP auth credentials on every step of a pull from a site behind HTTP auth (Pro)
+* Fix: The plugin update notice names the WordPress version WP STAGING is tested against.
+* Fix: Update Protection is switched off on multisite in WP STAGING Free, where it started a backup that could only fail
+* Fix: Upload to OneDrive no longer stops with "could not be deleted" when OneDrive briefly leaves the old backup out of its file list (Pro)
+* Plus 2 more fixes.
 
 WP STAGING Backup & Cloning | Full changelog:
 [https://wp-staging.com/wp-staging-changelog](https://wp-staging.com/wp-staging-changelog)
 
 == Upgrade Notice ==
 
-Compatible up to WordPress 7.1.
+Compatible up to WordPress 7.2.
 Many improvements for reliability and bug fixes. Please update to the latest version!

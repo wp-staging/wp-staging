@@ -19,6 +19,26 @@ class FinishStagingSiteResponseDto extends TaskResponseDto
  
     private $stagingSiteUrl = '';
 
+ 
+    private $permalinkNotice = ['type' => '', 'text' => '', 'advice' => '', 'rule' => ''];
+
+
+
+
+
+    public function setPermalinkNotice(array $permalinkNotice)
+    {
+        $this->permalinkNotice = $permalinkNotice;
+    }
+
+
+
+
+    public function getPermalinkNotice(): array
+    {
+        return $this->permalinkNotice;
+    }
+
 
 
 

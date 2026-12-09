@@ -206,6 +206,26 @@ class StagingSiteDto implements \JsonSerializable
 
 
 
+
+    protected $permalinks = '';
+
+    public function getPermalinks(): string
+    {
+        return $this->permalinks;
+    }
+
+
+
+
+
+    public function setPermalinks(string $permalinks)
+    {
+        $this->permalinks = $permalinks;
+    }
+
+
+
+
     public function getSubsiteUrlMappings(): array
     {
         return $this->subsiteUrlMappings;
@@ -257,6 +277,7 @@ class StagingSiteDto implements \JsonSerializable
         $listable->createdBy = $this->getOwnerName();
         $listable->health = $this->health;
         $listable->healthDiagnostics = $this->healthDiagnostics;
+        $listable->permalinks = $this->permalinks;
         $listable->urlToOpen = $this->getUrlToOpen();
 
         return $listable;

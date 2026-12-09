@@ -91,6 +91,14 @@ trait FileScanToCacheTrait
             foreach ($iterator as $item) {
  
                 $itemPath = $item->getPathname();
+ 
+                if (strpos($item->getFilename(), '\\') !== false) {
+                    if ($isRecursive || $this->isFileSafely($item)) {
+                        $this->log(sprintf('Skipped "%s". Its name contains "\\".', $itemPath), Logger::TYPE_WARNING);
+                    }
+
+                    continue;
+                }
 
                 $isLink = $this->isLinkSafely($item);
                 if ($isLink === null) {
